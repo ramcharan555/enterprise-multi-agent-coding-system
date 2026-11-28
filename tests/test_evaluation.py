@@ -169,7 +169,8 @@ def test_answer_metrics():
 def test_real_evaluation_runs():
     from app.api import create_repository_qa_service
 
-    service = create_repository_qa_service()
+    from app.llm.client import MockLLMClient
+    service = create_repository_qa_service(llm_client=MockLLMClient())
     runner = EvaluationRunner(service)
 
     results = runner.run()
@@ -198,7 +199,8 @@ def test_benchmark_report():
 def test_real_benchmark_report():
     from app.api import create_repository_qa_service
 
-    service = create_repository_qa_service()
+    from app.llm.client import MockLLMClient
+    service = create_repository_qa_service(llm_client=MockLLMClient())
     runner = EvaluationRunner(service)
 
     report = runner.benchmark()

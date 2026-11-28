@@ -4,6 +4,25 @@ __pycache__/
 .pytest_cache/
 *.key
 *.pem
+.env
+.env.*
+!.env.example
+*.secrets.json
+credentials.json
+P3_LIVE_OUTPUT.json
+P3_REVIEWED_LIVE_OUTPUT.json
+P3_REVIEW_BASELINE_ASSESSMENT.json
+P4_FAST_PATH.patch
+P4_FAST_PATH_OUTPUT.json
+P4_PLANNED_PATH.patch
+P4_PLANNED_PATH_OUTPUT.json
+P5_CASE_*_OUTPUT.json
+P5_CASE_*_FINAL.patch
 
 # Local reference repositories
 agent-2-workspace/references/
+frontend/node_modules/
+frontend/dist/
+.workspace/
+P6_LIVE_EDITORIAL_OUTPUT.json
+P6_LIVE_EDITORIAL.patch

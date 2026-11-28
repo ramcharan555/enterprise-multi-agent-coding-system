@@ -1,9 +1,10 @@
-"""FastAPI entry point for repository question answering."""
+"""FastAPI entry point for repository Q&A and the local change workspace."""
 
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents.orchestrator import AgentOrchestrator
@@ -12,10 +13,10 @@ from app.agents.tools.graph_traversal import GraphTraversalTool
 from app.agents.tools.repository_search import RepositorySearchTool
 from app.agents.tools.symbol_lookup import SymbolLookupTool
 from app.llm.answerer import CodeAnswerer
-from app.llm.client import MockLLMClient
+from app.llm.client import GemmaAnswerClient
+from app.llm.cloudflare import CloudflareError, StructuredOutputError
 from app.query.router import QueryRouter
 from app.retrieval.assembler import ContextAssembler
-from app.retrieval.context import GraphContextExpander
 from app.retrieval.context_builder import ContextBuilder
 from app.retrieval.searcher import CodeRetriever
 
@@ -144,10 +145,14 @@ class RepositoryQAService:
         }
 
 
-def create_repository_qa_service(llm_client=None):
+def create_repository_qa_service(llm_client=None, knowledge_agent=None, planner_model=None, *,
+                                 repository=None, index_dir=None):
     """Create the production pipeline using the repository's components."""
-    retriever = CodeRetriever()
-    graph_expander = GraphContextExpander()
+    from app.llm.config import load_local_environment
+
+    load_local_environment()
+    retriever = CodeRetriever(repository=repository, index_dir=index_dir)
+    graph_expander = retriever.hybrid_retriever.context
     assembler = ContextAssembler()
     context_builder = ContextBuilder(assembler, graph_expander)
 
@@ -156,8 +161,15 @@ def create_repository_qa_service(llm_client=None):
         symbol_lookup=SymbolLookupTool(list(retriever.chunks.values())),
         graph_traversal=GraphTraversalTool(graph_expander),
     )
-    orchestrator = AgentOrchestrator(QueryRouter(), toolkit=toolkit)
-    answerer = CodeAnswerer(llm_client or MockLLMClient())
+    if knowledge_agent is None:
+        from app.agents.knowledge_adapter import create_knowledge_agent
+
+        knowledge_agent = create_knowledge_agent()
+    orchestrator = AgentOrchestrator(
+        QueryRouter(), toolkit=toolkit, knowledge_agent=knowledge_agent,
+        planner_model=planner_model, repository_root=repository or 'repositories/requests',
+    )
+    answerer = CodeAnswerer(llm_client or GemmaAnswerClient())
 
     return RepositoryQAService(
         orchestrator=orchestrator,
@@ -173,14 +185,24 @@ def get_repository_qa_service():
     return create_repository_qa_service()
 
 
-def create_app(service=None):
-    app = FastAPI(title="Enterprise Repository Q&A API", version="1.0.0")
+def create_app(service=None, workflows=None):
+    from app.llm.config import PROJECT_ROOT
+    from app.workflows.api import create_router
+
+    app = FastAPI(title="Enterprise Coding Workspace API", version="1.0.0")
 
     @app.post("/api/v1/questions", response_model=RepositoryAnswer)
     def answer_repository_question(question: RepositoryQuestion):
         active_service = service or get_repository_qa_service()
-        return active_service.answer(question)
+        try:
+            return active_service.answer(question)
+        except (CloudflareError, StructuredOutputError):
+            raise HTTPException(503, "Live repository answering is unavailable.") from None
 
+    app.include_router(create_router(workflows))
+    frontend = PROJECT_ROOT / 'frontend' / 'dist'
+    if frontend.is_dir():
+        app.mount('/', StaticFiles(directory=frontend, html=True), name='workspace')
     return app
 
 

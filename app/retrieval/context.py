@@ -14,6 +14,7 @@ class GraphContextExpander:
 
         with self.graph_path.open("r", encoding="utf-8") as f:
             graph = json.load(f)
+        self.versioned = graph.get("graph", {}).get("schema_version") == 2
 
         with self.chunks_path.open("r", encoding="utf-8") as f:
             chunks = json.load(f)
@@ -42,6 +43,8 @@ class GraphContextExpander:
         self.incoming = {}
 
         for edge in graph["edges"]:
+            if self.versioned and edge.get("resolution") != "internal":
+                continue
             source = edge["source"]
             target = edge["target"]
             relationship = edge["relationship"]
@@ -112,8 +115,8 @@ class GraphContextExpander:
                         )
                     )
 
-        # Resolve symbolic TESTS targets
-        for target, edges in self.incoming.items():
+        # Legacy graphs stored the names of tested symbols as edge targets.
+        for target, edges in (() if self.versioned else self.incoming.items()):
             resolved_targets = self._resolve_symbol(
                 target,
                 current_chunk_id=chunk_id,
@@ -137,14 +140,9 @@ class GraphContextExpander:
                     )
 
         # Type relationships
-        results.extend(
-            self._resolve_types(chunk_id)
-        )
-
-        # Test metadata relationships
-        results.extend(
-            self._resolve_tests(chunk_id)
-        )
+        if not self.versioned:
+            results.extend(self._resolve_types(chunk_id))
+            results.extend(self._resolve_tests(chunk_id))
 
         # Deduplicate
         unique = {}
@@ -157,9 +155,7 @@ class GraphContextExpander:
 
             unique[key] = result
 
-        return list(
-            unique.values()
-        )[:max_neighbors]
+        return [unique[key] for key in sorted(unique)][:max_neighbors] if self.versioned else list(unique.values())[:max_neighbors]
 
     def _resolve_tests(self, chunk_id):
         results = []
@@ -239,7 +235,7 @@ class GraphContextExpander:
                 )
 
     # Resolve symbolic TESTS targets
-        for target, edges in self.incoming.items():
+        for target, edges in (() if self.versioned else self.incoming.items()):
             resolved_targets = self._resolve_symbol(
                 target,
                 current_chunk_id=chunk_id,
@@ -267,9 +263,7 @@ class GraphContextExpander:
         for result in results:
             unique[result["chunk_id"]] = result
 
-        return list(
-            unique.values()
-        )[:max_tests]
+        return [unique[key] for key in sorted(unique)][:max_tests]
 
     def _resolve_types(self, chunk_id):
         chunk = self.chunks.get(chunk_id)
@@ -329,6 +323,8 @@ class GraphContextExpander:
     ):
         if symbol in self.chunks:
             return [symbol]
+        if self.versioned:
+            return []
 
         name = symbol.split(".")[-1]
 

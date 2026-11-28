@@ -21,11 +21,9 @@ class PythonParser:
         source = file_path.read_text(
             encoding="utf-8",
             errors="ignore",
-        )
+        ).encode("utf-8")
 
-        tree = self.parser.parse(
-            source.encode("utf-8")
-        )
+        tree = self.parser.parse(source)
 
         chunks = []
 
@@ -294,7 +292,7 @@ class PythonParser:
     def _text(node, source):
         return source[
             node.start_byte:node.end_byte
-        ]
+        ].decode("utf-8")
 
     @staticmethod
     def _update_children(chunks):

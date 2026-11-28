@@ -9,6 +9,15 @@ class QueryIntent:
     confidence: float
 
 
+def explicit_planning_requested(query: str) -> bool:
+    text = query.lower().strip()
+    return text.startswith('plan:') or bool(re.search(
+        r'\bplan (?:this change|an implementation)\b|'
+        r'^(?:change_request:\s*)?(?:generate|draft|provide|create)\s+(?:an? |the )?'
+        r'(?:change |implementation )?plan\b', text,
+    ))
+
+
 class QueryRouter:
 
     def route(self, query: str) -> QueryIntent:
@@ -20,6 +29,18 @@ class QueryRouter:
                 query=query,
                 confidence=0.0,
             )
+
+        # Change requests need both repository and enterprise context. Keep
+        # this ahead of the generic coding route so existing Q&A intents stay
+        # unchanged while explicit implementation requests reach the planner.
+        if text.startswith("change_request:") or explicit_planning_requested(text) or (
+            self._matches(text, [r"\bchange request\b"])
+            or (
+                self._matches(text, [r"\b(add|change|modify|implement|fix|refactor|write|create|update)\b"])
+                and self._matches(text, [r"\b(following|comply|compliance|policy|policies|security requirements|enterprise requirements)\b"])
+            )
+        ):
+            return QueryIntent(intent="change_request", query=query, confidence=0.9)
 
         # -------------------------
         # LOCATION

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from app.knowledge.loaders import (
@@ -14,15 +15,15 @@ class DocumentIngestionPipeline:
     """Selects the appropriate loader and ingests documents."""
 
     def __init__(self) -> None:
-        self._loaders: dict[str, DocumentLoader] = {
-            ".md": TextDocumentLoader(),
-            ".markdown": TextDocumentLoader(),
-            ".txt": TextDocumentLoader(),
-            ".rst": TextDocumentLoader(),
-            ".pdf": PDFDocumentLoader(),
-            ".docx": DOCXDocumentLoader(),
-            ".html": HTMLDocumentLoader(),
-            ".htm": HTMLDocumentLoader(),
+        self._loaders: dict[str, Callable[[], DocumentLoader] | None] = {
+            ".md": TextDocumentLoader,
+            ".markdown": TextDocumentLoader,
+            ".txt": TextDocumentLoader,
+            ".rst": TextDocumentLoader,
+            ".pdf": PDFDocumentLoader,
+            ".docx": DOCXDocumentLoader,
+            ".html": HTMLDocumentLoader,
+            ".htm": HTMLDocumentLoader,
         }
 
     def ingest(self, path: Path) -> Document:
@@ -40,11 +41,12 @@ class DocumentIngestionPipeline:
 
         extension = path.suffix.lower()
 
-        loader = self._loaders.get(extension)
-
-        if loader is None:
+        if extension not in self._loaders:
             raise ValueError(
                 f"Unsupported document type: {extension}"
             )
 
-        return loader.load(path)
+        loader = self._loaders[extension]
+        if loader is None:
+            raise RuntimeError(f"Optional loader dependencies are unavailable for {extension}.")
+        return loader().load(path)

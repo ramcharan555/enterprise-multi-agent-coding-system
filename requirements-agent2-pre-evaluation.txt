@@ -1,0 +1,5 @@
+# Optional dependencies exercised by the separate Agent 2 suite.
+pypdf==7.2.0
+python-docx==1.2.0
+beautifulsoup4==4.15.0
+llama-index-core==0.14.26

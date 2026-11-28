@@ -10,7 +10,7 @@ class RelationshipExtractor:
             "calls": [],
         }
 
-        self._walk(tree.root_node, source, result)
+        self._walk(tree.root_node, source.encode("utf-8"), result)
 
         result["imports"] = list(dict.fromkeys(result["imports"]))
         result["inherits_from"] = list(dict.fromkeys(result["inherits_from"]))
@@ -18,7 +18,7 @@ class RelationshipExtractor:
 
         return result
 
-    def _walk(self, node: Node, source: str, result: dict):
+    def _walk(self, node: Node, source: bytes, result: dict):
         if node.type == "import_statement":
             self._extract_import(node, source, result)
 
@@ -86,4 +86,4 @@ class RelationshipExtractor:
 
     @staticmethod
     def _text(node, source):
-        return source[node.start_byte:node.end_byte]
+        return source[node.start_byte:node.end_byte].decode("utf-8")

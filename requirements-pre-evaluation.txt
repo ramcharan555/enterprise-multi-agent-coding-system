@@ -1,0 +1,19 @@
+# Observed Windows Python 3.11 direct dependency versions.
+pathspec==1.1.1
+pytest==9.1.1
+fastapi==0.141.1
+uvicorn==0.52.4
+tree-sitter==0.26.0
+tree-sitter-python==0.25.0
+httpx==0.28.1
+langchain-openai==1.8.5
+langchain==1.5.2
+python-dotenv==1.2.4
+numpy==2.4.6
+networkx==3.6.1
+torch==2.13.0
+transformers==4.46.3
+huggingface-hub==0.36.2
+safetensors==0.8.0
+tokenizers==0.20.3
+pydantic==2.13.5

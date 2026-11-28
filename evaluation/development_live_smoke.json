@@ -1,0 +1,30 @@
+{
+  "state": "awaiting_human",
+  "stages": [
+    "created",
+    "retrieving",
+    "retrieving",
+    "retrieving",
+    "assessing",
+    "assessing",
+    "coding",
+    "coding",
+    "validating_patch",
+    "validating_patch",
+    "awaiting_human"
+  ],
+  "last_message": "Verification or adaptive assessment requires human review.",
+  "path": "fast",
+  "assessment_risk": "low",
+  "model_budget": {
+    "maximum_calls": 6,
+    "observed_calls": 1
+  },
+  "coding_status": "patch_verified",
+  "testing_failure_category": "unsupported_isolation",
+  "index_provenance": {
+    "schema_version": 2,
+    "snapshot_id": "f7fb9ade694ec7eab1cbb750d5a84ae001373922e699822773174778e917f1c8",
+    "model_revision": "d9f3a534af4252f04b10cd9f78e05037542d10f6"
+  }
+}

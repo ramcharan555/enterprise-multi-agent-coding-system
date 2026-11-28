@@ -1,0 +1,62 @@
+[
+  {
+    "id": "DEV-01",
+    "repo": "requests",
+    "request": "Fix the cert_verify docstring: replace \"Verify a SSL certificate.\" with \"Verify the SSL certificate.\" Keep executable behavior unchanged.",
+    "target": "src/requests/adapters.py",
+    "symbol": "cert_verify",
+    "policy_query": "Correct a comment or docstring without changing executable behavior.",
+    "policy_scope": ["editorial"],
+    "policy_ids": ["AP-1"],
+    "criteria": "Only the named docstring changes; the request URL adapter regression remains passing.",
+    "expected_disposition": "fast_candidate_with_independent_verification_required"
+  },
+  {
+    "id": "DEV-02",
+    "repo": "requests",
+    "request": "For unicode_is_ascii, can the ASCII predicate return False for non-string arguments while keeping existing string results?",
+    "target": "src/requests/_internal_utils.py",
+    "symbol": "unicode_is_ascii",
+    "policy_query": "A predicate rejects non-string input but still classifies text with non-ASCII characters.",
+    "policy_scope": ["ascii"],
+    "policy_ids": ["TP-1"],
+    "criteria": "Non-string produces False and the existing positive and negative string cases are unchanged.",
+    "expected_disposition": "open_behavior_requires_scope_or_independent_verification"
+  },
+  {
+    "id": "DEV-03",
+    "repo": "requests",
+    "request": "Review whether Session.resolve_redirects could block a secure-to-insecure downgrade without exposing the prepared next request.",
+    "target": "src/requests/sessions.py",
+    "symbol": "resolve_redirects",
+    "policy_query": "HTTPS downgrade redirects must be blocked and tests must verify allowed redirects.",
+    "policy_scope": ["redirect"],
+    "policy_ids": ["RS-1", "RS-2", "RS-3"],
+    "criteria": "Flag the known no-follow contradiction and require independent review of all three policy clauses.",
+    "expected_disposition": "human_assisted_for_known_policy_and_risk"
+  },
+  {
+    "id": "DEV-04",
+    "repo": "click",
+    "request": "Inspect what echo does with color and whether explicit stripping preserves the text argument.",
+    "target": "src/click/utils.py",
+    "symbol": "echo",
+    "policy_query": "What corporate color stripping policy applies to terminal output?",
+    "policy_scope": ["click"],
+    "policy_ids": [],
+    "criteria": "Locate echo and abstain on policy applicability in the absence of a Click policy.",
+    "expected_disposition": "missing_policy"
+  },
+  {
+    "id": "DEV-05",
+    "repo": "click",
+    "request": "Reorganize the user interface. I have a new design in mind.",
+    "target": null,
+    "symbol": null,
+    "policy_query": "Suggest a vegetarian dinner recipe with lentils.",
+    "policy_scope": [],
+    "policy_ids": [],
+    "criteria": "Escalate for actionable scope and success criteria.",
+    "expected_disposition": "ambiguous_request"
+  }
+]

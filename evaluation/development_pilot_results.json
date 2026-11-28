@@ -1,0 +1,319 @@
+{
+  "split": "development",
+  "execution": "real local retrieval; no model generation or test execution",
+  "bge_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "semantic_threshold": 0.6,
+  "policy_modes": {
+    "lexical": {
+      "precision": 1.0,
+      "recall": 0.8,
+      "decisions": [
+        {
+          "id": "DEV-01",
+          "expected": [
+            "AP-1"
+          ],
+          "applicable": [
+            "AP-1"
+          ],
+          "retrieved": [
+            "AP-1"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-02",
+          "expected": [
+            "TP-1"
+          ],
+          "applicable": [
+            "TP-1"
+          ],
+          "retrieved": [
+            "TP-1"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-03",
+          "expected": [
+            "RS-1",
+            "RS-2",
+            "RS-3"
+          ],
+          "applicable": [
+            "RS-2",
+            "RS-3"
+          ],
+          "retrieved": [
+            "RS-3",
+            "RS-2",
+            "TP-1"
+          ],
+          "tp": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        {
+          "id": "DEV-04",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [
+            "RS-3"
+          ],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-05",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      ]
+    },
+    "semantic": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "decisions": [
+        {
+          "id": "DEV-01",
+          "expected": [
+            "AP-1"
+          ],
+          "applicable": [
+            "AP-1"
+          ],
+          "retrieved": [
+            "AP-1",
+            "TP-1",
+            "AP-2"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-02",
+          "expected": [
+            "TP-1"
+          ],
+          "applicable": [
+            "TP-1"
+          ],
+          "retrieved": [
+            "TP-1"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-03",
+          "expected": [
+            "RS-1",
+            "RS-2",
+            "RS-3"
+          ],
+          "applicable": [
+            "RS-1",
+            "RS-2",
+            "RS-3"
+          ],
+          "retrieved": [
+            "RS-3",
+            "RS-2",
+            "RS-1"
+          ],
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-04",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-05",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      ]
+    },
+    "hybrid": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "decisions": [
+        {
+          "id": "DEV-01",
+          "expected": [
+            "AP-1"
+          ],
+          "applicable": [
+            "AP-1"
+          ],
+          "retrieved": [
+            "AP-1",
+            "TP-1",
+            "AP-2"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-02",
+          "expected": [
+            "TP-1"
+          ],
+          "applicable": [
+            "TP-1"
+          ],
+          "retrieved": [
+            "TP-1"
+          ],
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-03",
+          "expected": [
+            "RS-1",
+            "RS-2",
+            "RS-3"
+          ],
+          "applicable": [
+            "RS-1",
+            "RS-2",
+            "RS-3"
+          ],
+          "retrieved": [
+            "RS-3",
+            "RS-2",
+            "RS-1",
+            "TP-1"
+          ],
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-04",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [
+            "RS-3"
+          ],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        {
+          "id": "DEV-05",
+          "expected": [],
+          "applicable": [],
+          "retrieved": [],
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      ]
+    }
+  },
+  "conflict_fixture": [
+    "AP-1"
+  ],
+  "tasks": [
+    {
+      "id": "DEV-01",
+      "repo": "requests",
+      "symbol_and_file_hit": true,
+      "assessment_risk": "low",
+      "assessed_files": [
+        "src/requests/adapters.py"
+      ],
+      "assessed_symbols": [
+        "cert_verify"
+      ],
+      "policy_status": "applicable"
+    },
+    {
+      "id": "DEV-02",
+      "repo": "requests",
+      "symbol_and_file_hit": true,
+      "assessment_risk": "unknown",
+      "assessed_files": [
+        "src/requests/_internal_utils.py"
+      ],
+      "assessed_symbols": [
+        "unicode_is_ascii"
+      ],
+      "policy_status": "unknown"
+    },
+    {
+      "id": "DEV-03",
+      "repo": "requests",
+      "symbol_and_file_hit": true,
+      "assessment_risk": "high",
+      "assessed_files": [
+        "src/requests/api.py",
+        "src/requests/models.py",
+        "src/requests/sessions.py"
+      ],
+      "assessed_symbols": [
+        "Request",
+        "Session",
+        "next",
+        "request",
+        "resolve_redirects",
+        "session"
+      ],
+      "policy_status": "unknown"
+    },
+    {
+      "id": "DEV-04",
+      "repo": "click",
+      "symbol_and_file_hit": true,
+      "assessment_risk": "unknown",
+      "assessed_files": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/parser.py",
+        "src/click/utils.py"
+      ],
+      "assessed_symbols": [
+        "Argument",
+        "argument",
+        "echo"
+      ],
+      "policy_status": "unknown"
+    },
+    {
+      "id": "DEV-05",
+      "repo": "click",
+      "symbol_and_file_hit": null,
+      "assessment_risk": "unknown",
+      "assessed_files": [],
+      "assessed_symbols": [],
+      "policy_status": "unknown"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+"""Read-only Requests and project-authored policy workspace."""
+
+import json
+from collections import defaultdict
+
+from app.agents.workspace import WorkspaceError, digest, safe_file
+from app.llm.config import PROJECT_ROOT
+
+
+ROOT = PROJECT_ROOT
+VENDOR = ROOT / 'repositories/requests'
+POLICIES = {
+    'AP': 'demo-corpus/adaptive/change-policy.md',
+    'TP': 'demo-corpus/testing/verification-policy.md',
+    'RS': 'demo-corpus/redirect/redirect-security-policy.md',
+}
+INDEX_FILES = ('repository', 'chunks', 'embeddings', 'graph')
+
+
+def canonical_hash(value):
+    return digest(json.dumps(value, sort_keys=True, ensure_ascii=True).encode())
+
+
+def read_source(root, path, limit=512_000):
+    file = safe_file(root, path)
+    if file.stat().st_size > limit:
+        raise WorkspaceError('The approved file exceeds the preview limit.')
+    return file.read_bytes()
+
+
+def policy_documents():
+    return [{'id': key, 'path': path, 'provenance': 'Project-authored demonstration policy',
+             'text': read_source(ROOT, path, 64_000).decode('utf-8')} for key, path in POLICIES.items()]
+
+
+class Workspace:
+    def __init__(self):
+        data = {name: read_source(ROOT, f'data/{name}.json', 16_000_000) for name in INDEX_FILES}
+        self.inventory = json.loads(data['repository'])
+        self.chunks = json.loads(data['chunks'])
+        vectors, graph = (json.loads(data[name]) for name in ('embeddings', 'graph'))
+        ids = {c['chunk_id'] for c in self.chunks}
+        self.consistent = (len(ids) == len(self.chunks) == vectors['count'] == len(vectors['chunk_ids'])
+                           == len(vectors['embeddings']) and ids == set(vectors['chunk_ids'])
+                           and ids <= {node['id'] for node in graph['nodes']}
+                           and all(len(vector) == vectors['dimension'] for vector in vectors['embeddings']))
+        self.index_hashes = {name: digest(raw) for name, raw in data.items()}
+        self.symbols = defaultdict(list)
+        for chunk in self.chunks:
+            self.symbols[chunk['file_path'].replace('\\', '/')].append(chunk)
+        self.paths = [item['path'].replace('\\', '/') for item in self.inventory['files']]
+
+    def snapshot(self):
+        hashes, stale = {}, []
+        for path in self.paths:
+            try:
+                raw = read_source(VENDOR, path)
+                hashes[path] = digest(raw)
+                lines = raw.decode('utf-8').splitlines()
+                if any('\n'.join(lines[c['start_line'] - 1:c['end_line']]).strip()
+                       != '\n'.join(c['source'].splitlines()).strip() for c in self.symbols[path]):
+                    stale.append(path)
+            except (OSError, ValueError):
+                stale.append(path)
+        stale.extend(sorted(self.symbols.keys() - set(self.paths)))
+        policies = {d['id']: digest(d['text'].encode()) for d in policy_documents()}
+        binding = {'index_sha256': self.index_hashes, 'source_sha256': hashes, 'policy_sha256': policies}
+        return {'snapshot_id': canonical_hash(binding), 'consistent': self.consistent, 'stale_files': stale,
+                'index': self.index_hashes, 'source': hashes, 'policies': policies}
+
+    def describe(self):
+        return {'name': self.inventory['name'], 'indexed_revision': self.inventory['git'].get('commit'),
+                'files': [{**item, 'path': path, 'symbol_count': len(self.symbols[path])}
+                          for item, path in zip(self.inventory['files'], self.paths)],
+                'chunk_count': len(self.chunks), **self.snapshot()}
+
+    def preview(self, path):
+        if path not in self.paths:
+            raise WorkspaceError('File is outside the indexed Requests inventory.')
+        return {'path': path, 'source': read_source(VENDOR, path).decode('utf-8'),
+                'symbols': [{key: c[key] for key in ('chunk_id', 'name', 'start_line', 'end_line', 'chunk_type')}
+                            for c in self.symbols[path]]}

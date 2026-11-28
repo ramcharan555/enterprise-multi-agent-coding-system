@@ -12,9 +12,20 @@ class CodeRetriever:
         self,
         embeddings_path: str = "data/embeddings.json",
         chunks_path: str = "data/chunks.json",
+        graph_path=None, *, repository=None, index_dir=None,
     ):
+        if index_dir is not None:
+            from app.repository.versioned_index import verify
+
+            if repository is None:
+                raise ValueError("A versioned index requires a source repository.")
+            verify(repository, index_dir)
+            directory = Path(index_dir)
+            embeddings_path, chunks_path, graph_path = (directory / name for name in
+                ("embeddings.json", "chunks.json", "graph.json"))
         self.embeddings_path = Path(embeddings_path)
         self.chunks_path = Path(chunks_path)
+        self.graph_path = Path(graph_path) if graph_path else self.chunks_path.with_name("graph.json")
 
         with self.embeddings_path.open(
             "r",
@@ -41,6 +52,7 @@ class CodeRetriever:
         }
 
         self.embedder = CodeEmbedder()
+        self.hybrid_retriever = HybridRetriever(self.embeddings_path, self.chunks_path, self.graph_path)
 
         self._normalize_vectors()
 
@@ -128,13 +140,7 @@ class CodeRetriever:
             [query]
         )[0]
 
-        hybrid_retriever = HybridRetriever(
-            embeddings_path=str(self.embeddings_path),
-            chunks_path=str(self.chunks_path),
-            graph_path="data/graph.json",
-        )
-
-        results = hybrid_retriever.search(
+        results = self.hybrid_retriever.search(
             query_vector=query_vector,
             query=query,
             vector_top_k=max(top_k * 4, 20),
@@ -166,6 +172,8 @@ class CodeRetriever:
                 "source",
                 "vector",
             )
+            result["retrieval_origins"] = item["origins"]
+            result["retrieval_relationships"] = item["relationships"]
 
             result["type_definitions"] = (
                 self._resolve_type_definitions(

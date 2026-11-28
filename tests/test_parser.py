@@ -109,3 +109,17 @@ def create_order() -> OrderResponse:
     )
 
     assert function.return_type == "OrderResponse"
+
+
+def test_tree_sitter_offsets_preserve_symbols_after_multibyte_text(tmp_path):
+    source = tmp_path / "sample.py"
+    function = 'def test_redirect():\n    label = "é"\n    follow_redirect()'
+    source.write_text(f"# café\n\n{function}\n", encoding="utf-8")
+
+    chunk, = PythonParser().parse_file(source, "sample.py")
+
+    assert chunk.name == "test_redirect"
+    assert chunk.start_line == 3
+    assert chunk.source == function
+    assert chunk.calls == ["follow_redirect"]
+    assert chunk.tests == ["follow_redirect"]

@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 
 import numpy as np
+from app.retrieval.context import GraphContextExpander
 
 
 class HybridRetriever:
@@ -69,22 +70,7 @@ class HybridRetriever:
 
         self.graph_edges = graph["edges"]
 
-        # Build adjacency lookup.
-        self.neighbors = {}
-
-        for edge in self.graph_edges:
-            source = edge["source"]
-            target = edge["target"]
-
-            self.neighbors.setdefault(
-                source,
-                set(),
-            ).add(target)
-
-            self.neighbors.setdefault(
-                target,
-                set(),
-            ).add(source)
+        self.context = GraphContextExpander(self.graph_path, self.chunks_path)
 
     def vector_search(
         self,
@@ -110,9 +96,7 @@ class HybridRetriever:
             len(scores),
         )
 
-        indexes = np.argsort(
-            scores
-        )[::-1][:count]
+        indexes = sorted(range(len(scores)), key=lambda i: (-scores[i], self.chunk_ids[i]))[:count]
 
         results = []
 
@@ -139,36 +123,20 @@ class HybridRetriever:
         results,
         max_neighbors=5,
     ):
-        expanded = {}
+        expanded = {row["chunk_id"]: {**row, "origins": list(row.get("origins", [row.get("source", "vector")])),
+                    "relationships": []} for row in results}
 
         for result in results:
             chunk_id = result["chunk_id"]
-
-            expanded[chunk_id] = {
-                "chunk_id": chunk_id,
-                "score": result["score"],
-                "chunk": result["chunk"],
-                "source": "vector",
-            }
-
-            neighbors = self.neighbors.get(
-                chunk_id,
-                set(),
-            )
-
-            for neighbor_id in list(neighbors)[
-                :max_neighbors
-            ]:
-                if neighbor_id in self.chunks:
-                    if neighbor_id not in expanded:
-                        expanded[neighbor_id] = {
-                            "chunk_id": neighbor_id,
-                            "score": 0.0,
-                            "chunk": self.chunks[
-                                neighbor_id
-                            ],
-                            "source": "graph",
-                        }
+            for neighbor in self.context.expand(chunk_id, max_neighbors=max_neighbors):
+                neighbor_id = neighbor["chunk_id"]
+                candidate = expanded.setdefault(neighbor_id, {
+                    "chunk_id": neighbor_id, "score": 0.0, "chunk": self.chunks[neighbor_id],
+                    "source": "graph", "origins": [], "relationships": [],
+                })
+                if "graph" not in candidate["origins"]:
+                    candidate["origins"].append("graph")
+                candidate["relationships"].append({"from": chunk_id, "type": neighbor["relationship"]})
 
         return list(expanded.values())
 
@@ -208,7 +176,7 @@ class HybridRetriever:
         query_text = query.lower()
 
     # Common natural-language variants of code symbols.
-        aliases = {
+        aliases = {} if self.context.versioned else {
             "send": [
                 "send",
                 "sent",
@@ -246,10 +214,8 @@ class HybridRetriever:
 
             name_lower = name.lower()
 
-            search_terms = aliases.get(
-                name_lower,
-                {name_lower},
-            )
+            qualified = chunk.get("qualified_name", "").lower()
+            search_terms = aliases.get(name_lower, {name_lower, qualified} - {""})
 
             found = False
 
@@ -278,7 +244,8 @@ class HybridRetriever:
                     }
                 )
 
-        return matches[:top_k]
+        return sorted(matches, key=lambda item: (-int(bool(item["chunk"].get("qualified_name")
+            and item["chunk"]["qualified_name"].lower() in query_text)), item["chunk_id"]))[:top_k]
 
     def rank_hybrid(
         self,
@@ -291,7 +258,7 @@ class HybridRetriever:
         for result in results:
             chunk = result["chunk"]
 
-            vector_score = result["score"]
+            vector_score = result.get("vector_score", result["score"] if result["source"] == "vector" else 0.0)
 
             symbol_score = self.symbol_score(
                 query,
@@ -319,12 +286,12 @@ class HybridRetriever:
             # Graph-discovered nodes get a smaller score.
             graph_bonus = (
                 0.02
-                if result["source"] == "graph"
+                if "graph" in result.get("origins", [result["source"]])
                 else 0.0
             )
             lexical_bonus = (
                 0.80
-                if result["source"] == "lexical"
+                if "lexical" in result.get("origins", [result["source"]])
                 else 0.0
             )
 
@@ -350,8 +317,7 @@ class HybridRetriever:
             )
 
         ranked.sort(
-            key=lambda x: x["final_score"],
-            reverse=True,
+            key=lambda x: (-x["final_score"], x["chunk_id"]),
         )
 
         return ranked[:top_k]
@@ -376,19 +342,17 @@ class HybridRetriever:
         combined = {}
 
         for result in vector_results:
-            combined[result["chunk_id"]] = result
+            combined[result["chunk_id"]] = {**result, "source": "vector", "origins": ["vector"],
+                                             "vector_score": result["score"]}
 
         for result in lexical_results:
             chunk_id = result["chunk_id"]
 
             if chunk_id in combined:
-             combined[chunk_id]["source"] = "lexical"
-             combined[chunk_id]["score"] = max(
-                   combined[chunk_id]["score"],
-                  result["score"],
-             )
+                combined[chunk_id]["source"] = "lexical"
+                combined[chunk_id]["origins"].append("lexical")
             else:
-                combined[chunk_id] = result
+                combined[chunk_id] = {**result, "origins": ["lexical"], "vector_score": 0.0}
 
         combined_results = list(combined.values())
 

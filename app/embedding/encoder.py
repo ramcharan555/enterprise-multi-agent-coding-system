@@ -3,6 +3,7 @@ from transformers import AutoModel, AutoTokenizer
 
 
 MODEL_NAME = "Salesforce/codet5p-110m-embedding"
+MODEL_REVISION = "d9f3a534af4252f04b10cd9f78e05037542d10f6"
 
 
 class CodeEmbedder:
@@ -12,11 +13,15 @@ class CodeEmbedder:
 
         self.tokenizer = AutoTokenizer.from_pretrained(
             MODEL_NAME,
+            revision=MODEL_REVISION,
             trust_remote_code=True,
         )
 
         self.model = AutoModel.from_pretrained(
             MODEL_NAME,
+            revision=MODEL_REVISION,
+            code_revision=MODEL_REVISION,
+            use_safetensors=False,
             trust_remote_code=True,
         ).to(self.device)
 

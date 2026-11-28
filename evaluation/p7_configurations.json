@@ -1,0 +1,27 @@
+{
+  "status": "protocol_only",
+  "provider": "cloudflare",
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "requires_sealed_heldout_dataset": true,
+  "requires_approved_verification_backend": true,
+  "common": {
+    "max_model_calls": 6,
+    "max_repair_cycles": 2,
+    "require_identical_task_snapshots": true,
+    "require_identical_independent_oracles": true,
+    "allow_mock_fallback": false,
+    "allow_heldout_feedback_to_model": false
+  },
+  "systems": [
+    {"id": "B1", "repository_context": "fixed_basic", "enterprise_context": "none", "planning": "none"},
+    {"id": "B2", "repository_context": "versioned_rag", "enterprise_context": "none", "planning": "none"},
+    {"id": "B3", "repository_context": "versioned_rag", "enterprise_context": "rag", "planning": "none"},
+    {"id": "B4", "repository_context": "versioned_rag", "enterprise_context": "rag", "planning": "mandatory"},
+    {"id": "B5", "repository_context": "versioned_rag", "enterprise_context": "rag", "planning": "adaptive"}
+  ],
+  "ablations": {
+    "repository_retrieval": ["lexical", "vector", "hybrid"],
+    "enterprise_retrieval": ["lexical", "semantic", "hybrid"],
+    "repair": ["disabled", "bounded_same_initial_patch"]
+  }
+}
