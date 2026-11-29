@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -83,7 +84,8 @@ def verify_handoff(payload, root):
     if any(_test_infrastructure(edit.path) for edit in coding.edits):
         raise WorkspaceError('Protected tests and test infrastructure cannot be edited by a product patch.')
     adaptive = {**payload, 'ready_for_coding': True, 'developer_request': coding.developer_request}
-    task = TaskAssessment(scope=handoff['scope'], target_files=handoff['allowed_target_files'])
+    task = TaskAssessment(scope=handoff['scope'], target_files=handoff['allowed_target_files'],
+                          create_files=handoff.get('allowed_create_files', []))
     original, plan = _verify_provenance(adaptive, task, root)
     grounding = handoff['grounding']
     if (coding.source_files_sha256 != grounding['repository_snapshot']['scope_file_sha256']
@@ -96,9 +98,11 @@ def verify_handoff(payload, root):
         raise WorkspaceError('Patch provenance does not match its adaptive handoff.')
     if plan and (coding.existing_tests != plan.tests.existing_to_run or coding.proposed_tests != plan.tests.new_to_add):
         raise WorkspaceError('Saved test proposals do not match the accepted plan.')
-    edits = _ordered_edits(EditProposal(edits=coding.edits), original, plan)
+    create_files = handoff.get('allowed_create_files', [])
+    edits = _ordered_edits(EditProposal(edits=coding.edits), original, plan, create_files)
     with TemporaryDirectory(prefix='enterprise-p5-verify-') as temp:
-        patch, patched, checked = _patch_snapshot(Path(temp), original, edits, editorial=False)
+        patch, patched, checked = _patch_snapshot(Path(temp), original, edits, editorial=False,
+                                                  create_files=create_files)
     hashes = {path: digest(data) for path, data in patched.items()}
     manifest = CodingAgent._manifest(original, patched, edits, coding)
     if (patch != coding.patch.encode('utf-8') or hashes != coding.patched_files_sha256
@@ -151,7 +155,7 @@ def select_checks(coding, profile, graph=None, full=False):
                       'policy': 'full_trusted_profile' if full else 'targeted'}
 
 
-def validate_generated_test(proposal, coding):
+def validate_generated_test(proposal, coding, allowed_packages=('requests', 'pytest')):
     allowed_refs = set(coding.repository_evidence) | {p['source'] for p in coding.enterprise_constraints}
     if (not proposal.evidence_refs or not set(proposal.evidence_refs) <= allowed_refs
             or proposal.acceptance_criterion not in coding.acceptance_criteria or proposal.dependencies):
@@ -169,12 +173,29 @@ def validate_generated_test(proposal, coding):
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             modules = [node.module or ''] if isinstance(node, ast.ImportFrom) else [name.name for name in node.names]
-            if any(name.split('.')[0] not in ('requests', 'pytest') for name in modules):
+            if any(name.split('.')[0] not in allowed_packages for name in modules):
                 raise ValueError('Unsafe or unsupported imports in proposed test.')
         name = getattr(node, 'id', getattr(node, 'attr', ''))
-        if name in prohibited or name.startswith('__'):
+        if name in prohibited or (name.startswith('__') and name != '__doc__'):
             raise ValueError('Unsafe operations or test bypasses in proposed test.')
     # Static findings are a proposal filter, never an execution allowlist.
+
+
+def _acceptance_source_context(original, evidence):
+    """Expose bounded original-source excerpts for the cited repository pointers."""
+    excerpts = {}
+    for pointer in evidence[:12]:
+        match = re.fullmatch(r'([^:]+):L(\d+)-(\d+)', pointer)
+        if match is None or match.group(1) not in original:
+            continue
+        path, start, end = match.group(1), int(match.group(2)), int(match.group(3))
+        lines = original[path].decode('utf-8').splitlines()
+        if start < 1 or end < start or end > len(lines):
+            continue
+        excerpt = '\n'.join(f'{number}: {lines[number - 1]}'
+                            for number in range(start, min(end, start + 79) + 1))
+        excerpts[pointer] = excerpt[:4000]
+    return excerpts
 
 
 class TestingAgent:
@@ -214,6 +235,9 @@ class TestingAgent:
             state.request, state.handoff_fingerprint = coding.developer_request, coding.handoff_fingerprint
             state.source_fingerprint, state.patched_fingerprint, state.patch_sha256 = coding.source_fingerprint, coding.patched_fingerprint, coding.patch_sha256
             state.final_patch = coding.patch
+            if (getattr(self.profile, 'requires_acceptance', False) and self.proposal_model is not None
+                    and not any(c.original == 'fail' for c in self.profile.available_tests.values())):
+                self._prepare_isolated_acceptance(state, coding, original)
             selected, discovery = select_checks(coding, self.profile, self.graph, self.full)
             state.selected, state.discovery = selected, discovery
             base_files, patched_files = self.profile.prepare(root, original, patched)
@@ -227,9 +251,14 @@ class TestingAgent:
             checked = {node: _satisfied(self.profile.available_tests[node], a, b) for node in active}
             state.policy_verification = self._policy(coding, checked, a.status == b.status == 'completed')
             state.status, state.failure_category, state.blocking_issues = self._outcome(coding, a, b, checked, state)
+            if (state.status == 'passed' and getattr(self.profile, 'requires_acceptance', False)
+                    and not any(check.original == 'fail' for check in self.profile.available_tests.values())):
+                state.status, state.failure_category = 'incomplete', 'missing_evidence'
+                state.blocking_issues = ['No independent fail-to-pass acceptance check covers this change.']
             if progress:
                 progress('testing', f'P5 comparison finished with {state.status}. Original run {a.status}, patched run {b.status}.')
-            if state.failure_category == 'missing_evidence' and self.proposal_model is not None:
+            if (state.failure_category == 'missing_evidence' and self.proposal_model is not None
+                    and not getattr(self.profile, 'requires_acceptance', False)):
                 self._propose(state, coding, original)
             if state.failure_category != 'implementation_defect' or repair is None or cycle == self.repair_cycles:
                 break
@@ -298,6 +327,41 @@ class TestingAgent:
                 or not coding.acceptance_criteria):
             return 'incomplete', 'missing_evidence', ['At least one required acceptance, regression, or policy check is missing, skipped or unverified.']
         return 'passed', None, []
+
+    def _prepare_isolated_acceptance(self, state, coding, original):
+        """Screen a generated proposal; only a Docker profile can admit its bytes."""
+        if not hasattr(self.profile, 'add_generated_test'):
+            return
+        context = json.dumps({'request': coding.developer_request,
+                              'source_excerpts': _acceptance_source_context(original, coding.repository_evidence),
+                              'evidence': coding.repository_evidence,
+                              'rules': coding.enterprise_constraints,
+                              'criteria': coding.acceptance_criteria}, ensure_ascii=False)
+        if len(context) > 100_000 or redact_cloudflare_secrets(context) != context:
+            state.generated_tests.append({'status': 'blocked', 'reason': 'Unsafe test context.'})
+            return
+        model = self.proposal_model
+        start = len(model.calls) if isinstance(model, CloudflareChat) else 0
+        state.model_call_counts['test_generation'] += 1
+        try:
+            value = model.with_structured_output(TestProposal).invoke(
+                'Propose one deterministic pytest acceptance test from original source and requirements only. '
+                'It must fail before the requested behavior and pass after a correct change. '
+                'Use no network, secrets, filesystem mutations, skip or xfail.\n' + context)
+            proposal = TestProposal.model_validate(value)
+            if redact_cloudflare_secrets(proposal.model_dump_json()) != proposal.model_dump_json():
+                raise ValueError('Protected configuration in generated test.')
+            validate_generated_test(proposal, coding,
+                                    allowed_packages=(self.profile.repository, 'pytest'))
+            self.profile.add_generated_test(proposal)
+        except (StructuredOutputError, ValidationError, CloudflareError, ValueError, WorkspaceError):
+            state.generated_tests.append({'status': 'rejected',
+                                          'reason': 'Isolated acceptance proposal failed validation.'})
+        else:
+            state.generated_tests.append({'status': 'scheduled_isolated', 'proposal': proposal.model_dump()})
+        finally:
+            if isinstance(model, CloudflareChat):
+                state.provider_calls.extend({**call, 'phase': 'test_generation'} for call in model.calls[start:])
 
     def _propose(self, result, coding, original):
         model = self.proposal_model

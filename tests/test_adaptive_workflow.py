@@ -53,6 +53,36 @@ def test_fast_handoff_needs_no_planner_or_human_and_keeps_provenance(harness):
     assert spec['enterprise_constraints'] == [RULE] and len(spec['repository_snapshot']['scope_file_sha256']['a.py']) == 64
 
 
+def test_planned_create_requires_exact_request_path_and_existing_evidence(harness):
+    workflow, _, _ = harness
+    def create_plan(request, **kwargs):
+        return {'valid': True, 'attempts': 1, **REVIEW, 'plan': {
+            'task_summary': 'Add a documented helper',
+            'affected_files': [{'path': 'new.py', 'action': 'create', 'reason': 'Add helper',
+                                'evidence': ['a.py:L1-2', 'request:new.py']}],
+            'steps': [{'id': 'S1', 'description': 'Create helper', 'files': ['new.py'],
+                       'constraint_ids': ['C1'], 'acceptance_criteria': 'Helper parses'}],
+            'tests': {}}}
+    workflow.planner = create_plan
+    task = assessment(create_files=['new.py'])
+    result = workflow.run(REQUEST + ' Add new.py.', task)
+    assert result['ready_for_coding']
+    assert result['handoff']['allowed_create_files'] == ['new.py']
+    assert not (workflow.root / 'new.py').exists()
+
+    unrequested = workflow.run(REQUEST, task)
+    assert not unrequested['ready_for_coding']
+    assert unrequested['escalation']
+
+    def missing_request_marker(request, **kwargs):
+        output = create_plan(request, **kwargs)
+        output['plan']['affected_files'][0]['evidence'] = ['a.py:L1-2']
+        return output
+    workflow.planner = missing_request_marker
+    missing = workflow.run(REQUEST + ' Add new.py.', task)
+    assert not missing['ready_for_coding']
+
+
 @pytest.mark.parametrize('task,prompt,review', [
     (assessment(dependencies='cross_file'), REQUEST, True),
     (assessment(kind='unknown'), REQUEST, True),

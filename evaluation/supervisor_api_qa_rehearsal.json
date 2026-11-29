@@ -1,0 +1,132 @@
+{
+  "provenance": "live Gemma 4 through actual FastAPI Q&A over public Apache-2.0 Requests source",
+  "status": 200,
+  "query": "Where is HTTPAdapter.cert_verify implemented, and what does its docstring say? Cite the source.",
+  "response": {
+    "query": "Where is HTTPAdapter.cert_verify implemented, and what does its docstring say? Cite the source.",
+    "intent": "location",
+    "agent": "locator",
+    "answer": "The `cert_verify` method of `HTTPAdapter` is implemented in `src/requests/adapters.py` [E1, E2]. Its docstring states: \"Verify a SSL certificate. This method should not be called from user code, and is only exposed for use when subclassing the :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.\\n\\n:param conn: The urllib3 connection object associated with the cert.\\n:param url: The requested URL.\\n:param verify: Either a boolean, in which case it controls whether we verify the server's TLS certificate, or a string, in which case it must be a path to a CA bundle to use\\n:param cert: The SSL certificate to verify.\" [E1, E2].\n\nEvidence [E1] [E2]",
+    "sources": [
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 307,
+        "end_line": 363,
+        "name": "cert_verify"
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 158,
+        "end_line": 748,
+        "name": "HTTPAdapter"
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 565,
+        "end_line": 597,
+        "name": "request_url"
+      }
+    ],
+    "context": [
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 307,
+        "end_line": 363,
+        "name": "cert_verify",
+        "chunk_id": "src/requests/adapters.py:307:cert_verify",
+        "chunk_type": "method",
+        "relationship": null,
+        "score": 2.3609999060630797
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 158,
+        "end_line": 748,
+        "name": "HTTPAdapter",
+        "chunk_id": "src/requests/adapters.py:158:HTTPAdapter",
+        "chunk_type": "class",
+        "relationship": "DEFINED_IN",
+        "score": 1.8100000000000003
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 565,
+        "end_line": 597,
+        "name": "request_url",
+        "chunk_id": "src/requests/adapters.py:565:request_url",
+        "chunk_type": "method",
+        "relationship": null,
+        "score": 0.6415307474136354
+      }
+    ],
+    "evidence": [
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 307,
+        "end_line": 363,
+        "name": "cert_verify",
+        "chunk_id": "src/requests/adapters.py:307:cert_verify",
+        "chunk_type": "method",
+        "relationship": null,
+        "score": 2.3609999060630797,
+        "evidence_id": "E1"
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 158,
+        "end_line": 748,
+        "name": "HTTPAdapter",
+        "chunk_id": "src/requests/adapters.py:158:HTTPAdapter",
+        "chunk_type": "class",
+        "relationship": "DEFINED_IN",
+        "score": 1.8100000000000003,
+        "evidence_id": "E2"
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 565,
+        "end_line": 597,
+        "name": "request_url",
+        "chunk_id": "src/requests/adapters.py:565:request_url",
+        "chunk_type": "method",
+        "relationship": null,
+        "score": 0.6415307474136354,
+        "evidence_id": "E3"
+      }
+    ],
+    "citations": [
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 307,
+        "end_line": 363,
+        "name": "cert_verify",
+        "chunk_id": "src/requests/adapters.py:307:cert_verify",
+        "chunk_type": "method",
+        "relationship": null,
+        "score": 2.3609999060630797,
+        "evidence_id": "E1"
+      },
+      {
+        "file_path": "src/requests/adapters.py",
+        "start_line": 158,
+        "end_line": 748,
+        "name": "HTTPAdapter",
+        "chunk_id": "src/requests/adapters.py:158:HTTPAdapter",
+        "chunk_type": "class",
+        "relationship": "DEFINED_IN",
+        "score": 1.8100000000000003,
+        "evidence_id": "E2"
+      }
+    ],
+    "citation_validation": {
+      "is_valid": true,
+      "has_citations": true,
+      "missing_citations": false,
+      "valid_evidence_ids": [
+        "E1",
+        "E2"
+      ],
+      "invalid_evidence_ids": []
+    }
+  }
+}

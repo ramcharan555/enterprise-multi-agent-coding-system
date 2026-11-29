@@ -1,0 +1,596 @@
+{
+  "provenance": "live Gemma 4 via loopback FastAPI Requests editorial profile; first API rehearsal",
+  "run_id": "84d75863-99f3-4b1f-b645-66be7d424de2",
+  "request": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+  "state": "completed",
+  "detail": {
+    "id": "84d75863-99f3-4b1f-b645-66be7d424de2",
+    "state": "completed",
+    "mode": "live",
+    "title": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+    "snapshot": "9ca5adf2fe61c415e438cbb8e9da1f5dc062aacf92e828b28a67745384a35179",
+    "created_at": "2026-11-29T10:27:42.399478+00:00",
+    "updated_at": "2026-11-29T10:28:02.285145+00:00",
+    "revision": 11,
+    "duration_ms": 19859.4,
+    "input": {
+      "text": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+      "template": "editorial",
+      "plan": false,
+      "repository": "requests"
+    },
+    "result": {
+      "developer_request": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+      "assessment_source": "Demo author scoped assessment",
+      "decision": {
+        "task_complexity": "low",
+        "risk_level": "low",
+        "execution_path": "fast",
+        "planner_required": false,
+        "semantic_review_required": false,
+        "human_intervention_required": false,
+        "autonomous_execution_allowed": true,
+        "decision_reasons": [
+          "The scoped assessment identifies local dependencies and targeted validation.",
+          "The bounded scope, applicable policy evidence and targeted checks support a lightweight specification."
+        ],
+        "evidence_sufficient": true,
+        "missing_evidence": [],
+        "blocking_issues": [],
+        "recommended_next_action": "handoff_to_future_coding_agent",
+        "workflow_status": "handoff_ready"
+      },
+      "initial_execution_path": "fast",
+      "grounding": {
+        "repository_evidence": [
+          "src/requests/adapters.py:L307-363",
+          "src/requests/adapters.py:L158-748",
+          "src/requests/adapters.py:L599-611",
+          "src/requests/adapters.py:L565-597"
+        ],
+        "policy_evidence": [
+          {
+            "id": "C2",
+            "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+          }
+        ],
+        "policy_status": "applicable",
+        "policy_scope_reason": "AP-1 covers scoped docstring edits.",
+        "repository_snapshot": {
+          "repository_root": "C:/Users/panth/OneDrive/Pictures/Documents/enterprise-coding-agent/repositories/requests",
+          "scope_file_sha256": {
+            "src/requests/adapters.py": "88435a18a77d30e95006b64d73e35372897ad76b67f4be9533eea2658cdc0bc4"
+          },
+          "create_files": [],
+          "snapshot_id": "889654fd3cbbb67a354ecd1347a4e4e904e0639d82dde3373faa39ab0b69617b"
+        },
+        "retrieved_policy_evidence": [
+          {
+            "id": "C1",
+            "rule": "AP-2. Response-decoding changes spanning header parsing and response rendering must preserve explicit encoding choices and the existing fallback when a header is absent or unusable. Cover both the header helper and the response property with deterministic local tests.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+          },
+          {
+            "id": "C2",
+            "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+          }
+        ]
+      },
+      "planner": null,
+      "handoff": {
+        "kind": "change_specification",
+        "input": {
+          "developer_request": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+          "intended_scope": "One article in the cert_verify docstring.",
+          "allowed_target_files": [
+            "src/requests/adapters.py"
+          ],
+          "repository_evidence": [
+            "src/requests/adapters.py:L307-363",
+            "src/requests/adapters.py:L158-748",
+            "src/requests/adapters.py:L599-611",
+            "src/requests/adapters.py:L565-597"
+          ],
+          "enterprise_constraints": [
+            {
+              "id": "C2",
+              "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+              "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+            }
+          ],
+          "acceptance_criteria": [
+            "The article becomes \u201can\u201d; technical meaning and executable behavior are unchanged."
+          ],
+          "required_checks": [
+            "Inspect a documentation-only diff.",
+            "Parse the edited file as Python."
+          ],
+          "risk_level": "low",
+          "repository_snapshot": {
+            "repository_root": "C:/Users/panth/OneDrive/Pictures/Documents/enterprise-coding-agent/repositories/requests",
+            "scope_file_sha256": {
+              "src/requests/adapters.py": "88435a18a77d30e95006b64d73e35372897ad76b67f4be9533eea2658cdc0bc4"
+            },
+            "create_files": [],
+            "snapshot_id": "889654fd3cbbb67a354ecd1347a4e4e904e0639d82dde3373faa39ab0b69617b"
+          }
+        },
+        "stage": "coding",
+        "allowed_target_files": [
+          "src/requests/adapters.py"
+        ],
+        "allowed_create_files": [],
+        "scope": "One article in the cert_verify docstring.",
+        "acceptance_criteria": [
+          "The article becomes \u201can\u201d; technical meaning and executable behavior are unchanged."
+        ],
+        "required_checks": [
+          "Inspect a documentation-only diff.",
+          "Parse the edited file as Python."
+        ],
+        "grounding": {
+          "repository_evidence": [
+            "src/requests/adapters.py:L307-363",
+            "src/requests/adapters.py:L158-748",
+            "src/requests/adapters.py:L599-611",
+            "src/requests/adapters.py:L565-597"
+          ],
+          "policy_evidence": [
+            {
+              "id": "C2",
+              "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+              "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+            }
+          ],
+          "policy_status": "applicable",
+          "policy_scope_reason": "AP-1 covers scoped docstring edits.",
+          "repository_snapshot": {
+            "repository_root": "C:/Users/panth/OneDrive/Pictures/Documents/enterprise-coding-agent/repositories/requests",
+            "scope_file_sha256": {
+              "src/requests/adapters.py": "88435a18a77d30e95006b64d73e35372897ad76b67f4be9533eea2658cdc0bc4"
+            },
+            "create_files": [],
+            "snapshot_id": "889654fd3cbbb67a354ecd1347a4e4e904e0639d82dde3373faa39ab0b69617b"
+          },
+          "retrieved_policy_evidence": [
+            {
+              "id": "C1",
+              "rule": "AP-2. Response-decoding changes spanning header parsing and response rendering must preserve explicit encoding choices and the existing fallback when a header is absent or unusable. Cover both the header helper and the response property with deterministic local tests.",
+              "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+            },
+            {
+              "id": "C2",
+              "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+              "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+            }
+          ]
+        },
+        "workspace_mode": "isolated_patch_only"
+      },
+      "escalation": null,
+      "attempt_history": [
+        {
+          "stage": "retrieval",
+          "attempt": 1,
+          "missing_evidence": [],
+          "repository_pointers": [
+            "src/requests/adapters.py:L307-363",
+            "src/requests/adapters.py:L158-748",
+            "src/requests/adapters.py:L599-611",
+            "src/requests/adapters.py:L565-597"
+          ],
+          "retrieved_policy_ids": [
+            "C1",
+            "C2"
+          ]
+        }
+      ],
+      "resolution_history": [],
+      "structural_and_review": {
+        "structural_valid": null,
+        "semantic_verdict": null
+      },
+      "human_decision_status": "not_required",
+      "ready_for_coding": true,
+      "retrieved_repository_evidence": [
+        "src/requests/adapters.py:L307-363",
+        "src/requests/adapters.py:L158-748",
+        "tests/test_requests.py:L978-991",
+        "src/requests/adapters.py:L599-611",
+        "src/requests/adapters.py:L565-597",
+        "src/requests/utils.py:L1122-1136",
+        "src/requests/__init__.py:L99-108",
+        "src/requests/__init__.py:L60-96",
+        "src/requests/cookies.py:L153-161",
+        "tests/test_requests.py:L1059-1066",
+        "tests/test_requests.py:L2992-3022",
+        "tests/test_requests.py:L2959-2990"
+      ],
+      "coding": {
+        "status": "patch_verified",
+        "developer_request": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+        "handoff_type": "change_specification",
+        "source_fingerprint": "889654fd3cbbb67a354ecd1347a4e4e904e0639d82dde3373faa39ab0b69617b",
+        "patched_fingerprint": "3a6855e9b3fc6ee29c54c98fd7ef963628b96fb4a7ab0ea78d45fac857670ffe",
+        "handoff_fingerprint": "96855e14e11f1a80213c0fbfd8f720803b394e329147b2e362a7788b651e9168",
+        "source_files_sha256": {
+          "src/requests/adapters.py": "88435a18a77d30e95006b64d73e35372897ad76b67f4be9533eea2658cdc0bc4"
+        },
+        "patched_files_sha256": {
+          "src/requests/adapters.py": "359addd7fc365b1c6fa938540e1cb5c79f855ce4d65e15da34997c9f45bb0684"
+        },
+        "model": "@cf/google/gemma-4-26b-a4b-it",
+        "provider": "cloudflare",
+        "edits": [
+          {
+            "path": "src/requests/adapters.py",
+            "action": "modify",
+            "old": "\"\"\"Verify a SSL certificate. This method should not be called from user\n        code, and is only exposed for use when subclassing the\n        :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.\n\n        :param conn: The urllib3 connection object associated with the cert.\n        :param url: The requested URL.\n        :param verify: Either a boolean, in which case it controls whether we verify\n            the server's TLS certificate, or a string, in which case it must be a path\n            to a CA bundle to use\n        :param cert: The SSL certificate to verify.\n        \"\"\"",
+            "new": "\"\"\"Verify an SSL certificate. This method should not be called from user\n        code, and is only exposed for use when subclassing the\n        :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.\n\n        :param conn: The urllib3 connection object associated with the cert.\n        :param url: The requested URL.\n        :param verify: Either a boolean, in which case it controls whether we verify\n            the server's TLS certificate, or a string, in which case it must be a path\n            to a CA bundle to use\n        :param cert: The SSL certificate to verify.\n        \"\"\"",
+            "step_id": null
+          }
+        ],
+        "edit_provenance": [
+          {
+            "path": "src/requests/adapters.py",
+            "step_id": null,
+            "scope_evidence": [
+              "src/requests/adapters.py:L307-363",
+              "src/requests/adapters.py:L158-748",
+              "src/requests/adapters.py:L599-611",
+              "src/requests/adapters.py:L565-597"
+            ],
+            "constraint_ids": [
+              "C2"
+            ]
+          }
+        ],
+        "plan_step_coverage": {},
+        "affected_files": [
+          {
+            "path": "src/requests/adapters.py",
+            "action": "modify",
+            "added_lines": 1,
+            "removed_lines": 1,
+            "step_ids": [],
+            "evidence": [
+              "src/requests/adapters.py:L307-363",
+              "src/requests/adapters.py:L158-748",
+              "src/requests/adapters.py:L599-611",
+              "src/requests/adapters.py:L565-597"
+            ],
+            "policy_references": [
+              {
+                "id": "C2",
+                "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+              }
+            ]
+          }
+        ],
+        "patch": "diff --git a/src/requests/adapters.py b/src/requests/adapters.py\n--- a/src/requests/adapters.py\n+++ b/src/requests/adapters.py\n@@ -307,7 +307,7 @@\n     def cert_verify(\r\n         self, conn: Any, url: str, verify: _t.VerifyType, cert: _t.CertType\r\n     ) -> None:\r\n-        \"\"\"Verify a SSL certificate. This method should not be called from user\r\n+        \"\"\"Verify an SSL certificate. This method should not be called from user\r\n         code, and is only exposed for use when subclassing the\r\n         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.\r\n \r\n",
+        "patch_sha256": "1799414256ed1c2afcd86b8e614ea12575a6b76b98d8f55b54fbe265b71b7ed5",
+        "scope_validation_passed": true,
+        "applied_in_isolation": true,
+        "patch_reproduced": true,
+        "syntax_validation_passed": true,
+        "syntax_checked_files": [
+          "src/requests/adapters.py"
+        ],
+        "behavioral_testing_status": "pending",
+        "acceptance_criteria": [
+          "The article becomes \u201can\u201d; technical meaning and executable behavior are unchanged."
+        ],
+        "required_checks": [
+          "Inspect a documentation-only diff.",
+          "Parse the edited file as Python."
+        ],
+        "enterprise_constraints": [
+          {
+            "id": "C2",
+            "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md"
+          }
+        ],
+        "policy_applicability": "applicable",
+        "repository_evidence": [
+          "src/requests/adapters.py:L307-363",
+          "src/requests/adapters.py:L158-748",
+          "src/requests/adapters.py:L599-611",
+          "src/requests/adapters.py:L565-597"
+        ],
+        "existing_tests": [],
+        "proposed_tests": [],
+        "attempts": 1,
+        "provider_calls": [
+          {
+            "latency_ms": 8425.4,
+            "token_usage": {
+              "input_tokens": 8617,
+              "output_tokens": 352,
+              "total_tokens": 8969
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "errors": [],
+        "blocking_issues": [],
+        "scope_expansion_requested": [],
+        "scope_expansion_details": [],
+        "human_intervention_required": false,
+        "recommended_next_action": "handoff_to_future_testing_agent",
+        "ready_for_p5": true
+      },
+      "testing": {
+        "status": "passed",
+        "request": "CHANGE_REQUEST: In HTTPAdapter.cert_verify, fix \u201cVerify a SSL certificate\u201d to \u201cVerify an SSL certificate\u201d in the docstring.",
+        "handoff_fingerprint": "96855e14e11f1a80213c0fbfd8f720803b394e329147b2e362a7788b651e9168",
+        "source_fingerprint": "889654fd3cbbb67a354ecd1347a4e4e904e0639d82dde3373faa39ab0b69617b",
+        "patched_fingerprint": "3a6855e9b3fc6ee29c54c98fd7ef963628b96fb4a7ab0ea78d45fac857670ffe",
+        "patch_sha256": "1799414256ed1c2afcd86b8e614ea12575a6b76b98d8f55b54fbe265b71b7ed5",
+        "selected": [
+          "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+          "tests/test_p5_acceptance.py::test_cert_verify_docstring",
+          "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+        ],
+        "discovery": {
+          "model_suggestions": [],
+          "missing_suggestions": [],
+          "graph_related_names": [
+            "test_proxy_auth",
+            "test_proxy_auth_empty_pass",
+            "test_request_url_handles_leading_path_separators",
+            "test_session_get_adapter_prefix_matching",
+            "test_session_get_adapter_prefix_matching_is_case_insensitive",
+            "test_session_get_adapter_prefix_matching_mixed_case",
+            "test_session_get_adapter_prefix_with_trailing_slash",
+            "test_session_get_adapter_prefix_without_trailing_slash",
+            "test_transport_adapter_ordering",
+            "test_urllib3_pool_connection_closed",
+            "test_urllib3_retries"
+          ],
+          "policy": "targeted"
+        },
+        "baseline": {
+          "status": "completed",
+          "exit_code": 1,
+          "duration_ms": 1996.5,
+          "command": [
+            "python.exe",
+            "-I",
+            "-B",
+            "trusted_pytest.py",
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring",
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+          ],
+          "collected": [
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring",
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+          ],
+          "outcomes": {
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators": {
+              "status": "passed",
+              "detail": ""
+            },
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring": {
+              "status": "failed",
+              "detail": "def test_cert_verify_docstring():\n>       assert requests.adapters.HTTPAdapter.cert_verify.__doc__.startswith('Verify an SSL certificate.')\nE       AssertionError: assert False\nE        +  where False = <built-in method startswith of str object at 0x000001B93DC93CD0>('Verify an SSL certificate.')\nE        +    where <built-in method startswith of str object at 0x000001B93DC93CD0> = 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        '.startswith\nE        +      where 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        ' = <function HTTPAdapter.cert_verify at 0x000001B9407A3760>.__doc__\nE        +        where <function HTTPAdapter.cert_verify at 0x000001B9407A3760> = <class 'requests.adapters.HTTPAdapter'>.cert_verify\nE        +          where <class 'requests.adapters.HTTPAdapter'> = <module 'requests.adapters' from 'C:\\\\Users\\\\panth\\\\AppData\\\\Local\\\\Temp\\\\enterprise-p5-gw3uqdow\\\\source\\\\src\\\\requests\\\\adapters.py'>.HTTPAdapter\nE        +            where <module 'requests.adapters' from 'C:\\\\Users\\\\panth\\\\AppData\\\\Local\\\\Temp\\\\enterprise-p5-gw3uqdow\\\\source\\\\src\\\\requests\\\\adapters.py'> = requests.adapters\n\ntests\\test_p5_acceptance.py:13: AssertionError"
+            },
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment": {
+              "status": "passed",
+              "detail": ""
+            }
+          },
+          "environment": {
+            "python": "3.10.11",
+            "pytest": "9.1.1",
+            "backend": "trusted-host",
+            "urllib3": "2.7.0",
+            "certifi": "2026.11.20",
+            "idna": "3.19",
+            "charset-normalizer": "3.5.1"
+          },
+          "stdout": ".F.\r\n================================== FAILURES ===================================\r\n_________________________ test_cert_verify_docstring __________________________\r\n\r\n    def test_cert_verify_docstring():\r\n>       assert requests.adapters.HTTPAdapter.cert_verify.__doc__.startswith('Verify an SSL certificate.')\r\nE       AssertionError: assert False\r\nE        +  where False = <built-in method startswith of str object at 0x000001B93DC93CD0>('Verify an SSL certificate.')\r\nE        +    where <built-in method startswith of str object at 0x000001B93DC93CD0> = 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        '.startswith\r\nE        +      where 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        ' = <function HTTPAdapter.cert_verify at 0x000001B9407A3760>.__doc__\r\nE        +        where <function HTTPAdapter.cert_verify at 0x000001B9407A3760> = <class 'requests.adapters.HTTPAdapter'>.cert_verify\r\nE        +          where <class 'requests.adapters.HTTPAdapter'> = <module 'requests.adapters' from 'C:\\\\Users\\\\panth\\\\AppData\\\\Local\\\\Temp\\\\enterprise-p5-gw3uqdow\\\\source\\\\src\\\\requests\\\\adapters.py'>.HTTPAdapter\r\nE        +            where <module 'requests.adapters' from 'C:\\\\Users\\\\panth\\\\AppData\\\\Local\\\\Temp\\\\enterprise-p5-gw3uqdow\\\\source\\\\src\\\\requests\\\\adapters.py'> = requests.adapters\r\n\r\ntests\\test_p5_acceptance.py:13: AssertionError\r\n=========================== short test summary info ===========================\r\nFAILED tests/test_p5_acceptance.py::test_cert_verify_docstring - AssertionErr...\r\n1 failed, 2 passed in 0.95s\r\n",
+          "stderr": ""
+        },
+        "patched": {
+          "status": "completed",
+          "exit_code": 0,
+          "duration_ms": 2727.2,
+          "command": [
+            "python.exe",
+            "-I",
+            "-B",
+            "trusted_pytest.py",
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring",
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+          ],
+          "collected": [
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring",
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+          ],
+          "outcomes": {
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators": {
+              "status": "passed",
+              "detail": ""
+            },
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring": {
+              "status": "passed",
+              "detail": ""
+            },
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment": {
+              "status": "passed",
+              "detail": ""
+            }
+          },
+          "environment": {
+            "python": "3.10.11",
+            "pytest": "9.1.1",
+            "backend": "trusted-host",
+            "urllib3": "2.7.0",
+            "certifi": "2026.11.20",
+            "idna": "3.19",
+            "charset-normalizer": "3.5.1"
+          },
+          "stdout": "...\r\n3 passed in 0.80s\r\n",
+          "stderr": ""
+        },
+        "comparison": {
+          "introduced_failures": [],
+          "baseline_failures": [
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+          ],
+          "resolved_failures": [
+            "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+          ],
+          "unchanged_passes": [
+            "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+            "tests/test_p5_acceptance.py::test_no_credentials_in_child_environment"
+          ],
+          "unchanged_failures": [],
+          "changed_collection": [],
+          "changed_skip_behavior": []
+        },
+        "policy_verification": [
+          {
+            "id": "C2",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md",
+            "checks": [
+              "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+              "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+            ],
+            "status": "verified_by_check"
+          }
+        ],
+        "generated_tests": [],
+        "repair_history": [],
+        "provider_calls": [],
+        "model_call_counts": {
+          "test_generation": 0,
+          "repair": 0
+        },
+        "failure_category": null,
+        "blocking_issues": [],
+        "execution_duration_ms": 5464.7,
+        "final_patch": "diff --git a/src/requests/adapters.py b/src/requests/adapters.py\n--- a/src/requests/adapters.py\n+++ b/src/requests/adapters.py\n@@ -307,7 +307,7 @@\n     def cert_verify(\r\n         self, conn: Any, url: str, verify: _t.VerifyType, cert: _t.CertType\r\n     ) -> None:\r\n-        \"\"\"Verify a SSL certificate. This method should not be called from user\r\n+        \"\"\"Verify an SSL certificate. This method should not be called from user\r\n         code, and is only exposed for use when subclassing the\r\n         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.\r\n \r\n",
+        "human_escalation_required": false,
+        "eligible_for_completion": true
+      },
+      "workflow_model_budget": {
+        "maximum_calls": 6,
+        "observed_calls": 1
+      },
+      "repository": "requests"
+    },
+    "events": [
+      {
+        "revision": 0,
+        "at": "2026-11-29T10:27:42.399478+00:00",
+        "state": "created",
+        "message": "Live request queued."
+      },
+      {
+        "revision": 1,
+        "at": "2026-11-29T10:27:42.419365+00:00",
+        "state": "retrieving",
+        "message": "Live worker claimed the queued request."
+      },
+      {
+        "revision": 2,
+        "at": "2026-11-29T10:27:47.447347+00:00",
+        "state": "retrieving",
+        "message": "Repository and policy retrieval attempt 1 started."
+      },
+      {
+        "revision": 3,
+        "at": "2026-11-29T10:27:47.723995+00:00",
+        "state": "assessing",
+        "message": "Retrieval returned 12 repository pointers and 2 policy excerpts. Adaptive assessment started."
+      },
+      {
+        "revision": 4,
+        "at": "2026-11-29T10:27:47.729504+00:00",
+        "state": "assessing",
+        "message": "Detailed planning skipped for the fast specification."
+      },
+      {
+        "revision": 5,
+        "at": "2026-11-29T10:27:47.732503+00:00",
+        "state": "coding",
+        "message": "Coding Agent started on the verified handoff."
+      },
+      {
+        "revision": 6,
+        "at": "2026-11-29T10:27:47.740122+00:00",
+        "state": "coding",
+        "message": "Coding generation attempt 1 started."
+      },
+      {
+        "revision": 7,
+        "at": "2026-11-29T10:27:56.172086+00:00",
+        "state": "validating_patch",
+        "message": "Validating scope, patch replay, and Python syntax in the temporary workspace."
+      },
+      {
+        "revision": 8,
+        "at": "2026-11-29T10:27:56.574831+00:00",
+        "state": "validating_patch",
+        "message": "Coding Agent finished with patch_verified."
+      },
+      {
+        "revision": 9,
+        "at": "2026-11-29T10:27:56.588758+00:00",
+        "state": "testing",
+        "message": "P5 verification of revision 1 started."
+      },
+      {
+        "revision": 10,
+        "at": "2026-11-29T10:28:02.039398+00:00",
+        "state": "testing",
+        "message": "P5 comparison finished with passed. Original run completed, patched run completed."
+      },
+      {
+        "revision": 11,
+        "at": "2026-11-29T10:28:02.285145+00:00",
+        "state": "completed",
+        "message": "The exact patch and original snapshot passed the configured P5 checks."
+      }
+    ],
+    "intervention": {
+      "available_actions": []
+    },
+    "metrics": {
+      "model": "@cf/google/gemma-4-26b-a4b-it",
+      "provider": "cloudflare",
+      "planner_invocations": 0,
+      "plan_generations": 0,
+      "retrieval_attempts": 1,
+      "semantic_reviews": 0,
+      "coding_attempts": 1,
+      "repair_cycles": 0,
+      "proposal_calls": 0,
+      "provider_calls": [
+        {
+          "latency_ms": 8425.4,
+          "token_usage": {
+            "input_tokens": 8617,
+            "output_tokens": 352,
+            "total_tokens": 8969
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "input_tokens": 8617,
+      "output_tokens": 352,
+      "model_latency_ms": 8425.4,
+      "structural_valid": null,
+      "semantic_verdict": null
+    },
+    "isolation": "Only reviewed execution profiles can run the current source and tests."
+  }
+}

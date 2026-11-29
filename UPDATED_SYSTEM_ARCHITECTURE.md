@@ -4,7 +4,7 @@
 
 - FastAPI serves repository Q&A and the P6 workspace. Live Q&A uses Gemma 4 with explicit source IDs from repository retrieval.
 - Workflow requests use P6's existing SQLite state, event history, conditional human actions and artifact checks. Open Requests changes are bound to the verified versioned index. The Requests demo profiles and legacy index remain available for reproducibility.
-- The versioned index CLI accepts an explicit Python source root, output directory, source layout prefix and excluded directories. The Requests and Click indexes are separate artifacts. Click is available to the retrieval factory and development evaluator. The public P6 repository browser remains scoped to Requests.
+- The versioned index CLI accepts an explicit Python source root, output directory, source layout prefix and excluded directories. Requests and Click have separate indexes. A static registry binds each FastAPI/UI repository choice to its source snapshot, index, graph, retrieval service, P4 workspace, Docker profile and persisted run identity. The public source browser and Q&A accept only these registered IDs.
 
 ## Evidence and execution
 
@@ -31,4 +31,12 @@ The provider starts with one per-workflow call ceiling. A failed or indeterminat
 
 ## Operating boundary
 
-The supported P6 application remains a loopback, single-process developer workspace. P5 trusted-host behavior stays restricted to the pinned Requests profiles, and general isolated execution reports unsupported. The current controls support controlled development measurements, with P7 historical comparisons contingent on a sealed held-out set and an approved execution environment.
+The supported P6 application remains a loopback, single-process developer workspace. Historical trusted-host Requests profiles remain restricted to their pinned cases. Open Requests and Click requests use a pinned Linux Docker backend when a reviewed profile admits the source and tests; unavailable isolation fails closed. The current controls support controlled development measurements, with P7 comparisons contingent on a sealed held-out set and an approved execution environment.
+
+## In-progress pre-evaluation hardening (29 November 2026)
+
+Open Requests and Click requests can select reviewed Docker profiles when the pinned Linux image and daemon are available. P5 compares baseline and patched results in separate restricted containers, with no Windows execution fallback. Click uses a separate verified LF snapshot because the transferred checkout materialized CRLF while the pinned versioned index hashes LF bytes. The original source tree and index were not modified. A synthetic-provider application smoke passed real Click retrieval, patch verification, fail-before/pass-after acceptance and policy verification. A live Gemma Click request reached P5 but remained incomplete after test-proposal validation.
+
+P4 now distinguishes modify and explicitly authorized create operations. Creation checks repository-relative paths, verified existing parents, reparse points and case-equivalent destination collisions, then validates syntax and replays the deterministic Git patch against a separate original snapshot. Structured scope-expansion requests are reassessed by trusted orchestration only within developer-named existing files and a bounded risk and file count; other requests escalate.
+
+See ISOLATED_TESTING_IMPLEMENTATION_REPORT.md and P7_READINESS_REPORT.md for observed probe results and remaining integration and evaluation blockers. The earlier operating-boundary paragraph describes the pre-Docker baseline.

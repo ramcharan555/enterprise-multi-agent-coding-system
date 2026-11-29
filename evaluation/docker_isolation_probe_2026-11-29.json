@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-29",
+  "image_id": "sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e",
+  "daemon": "linux x86_64 29.7.2",
+  "command_profile": "--rm --pull never --network none --memory 512m --memory-swap 512m --cpus 1 --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 --mount verification/docker:/probe:readonly",
+  "exit_code": 0,
+  "observed": {
+    "cap_eff": "0000000000000000",
+    "cpu_max": "100000 100000",
+    "docker_socket_present": false,
+    "external_network": "OSError",
+    "gid": 65534,
+    "memory_max": "536870912",
+    "memory_swap_max": "0",
+    "no_new_privs": "1",
+    "pids_max": "64",
+    "provider_keys_present": false,
+    "root_write": "OSError",
+    "uid": 65534
+  },
+  "limitations": [
+    "Probe inspects one container invocation; it does not establish absolute sandbox security.",
+    "Cleanup after forced termination and exceptions was not independently verified in this run."
+  ]
+}

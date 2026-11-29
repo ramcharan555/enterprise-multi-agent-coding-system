@@ -5,7 +5,7 @@ import pytest
 
 from app.agents.coding_agent import CodingAgent, CodingResult
 from app.agents.test_runner import TestRun, TrustedTestRunner
-from app.agents.testing_agent import Check, TestProposal, TestingAgent, compare, select_checks, validate_generated_test, verify_handoff
+from app.agents.testing_agent import Check, TestProposal, TestingAgent, _acceptance_source_context, compare, select_checks, validate_generated_test, verify_handoff
 from app.agents.workspace import WorkspaceError, digest
 from test_adaptive_workflow import REQUEST, assessment, harness
 from test_coding_agent import Model, proposal
@@ -181,3 +181,23 @@ def test_held_out_failure_does_not_leak_to_repair(harness):
     result = TestingAgent(profile).run(payload, workflow.root, repair=lambda *x: called.append(x))
     assert result['failure_category'] == 'implementation_defect' and not called
     assert 'held-out' in result['blocking_issues'][-1]
+
+
+def test_acceptance_context_uses_bounded_cited_original_lines():
+    source = ('line\n' * 40000 + 'relevant behavior\n').encode()
+    pointer = 'src/click/core.py:L40001-40001'
+    excerpts = _acceptance_source_context({'src/click/core.py': source}, [pointer, 'src/other.py:L1-2'])
+    assert excerpts == {pointer: '40001: relevant behavior'}
+
+
+def test_generated_test_can_read_docstring_but_no_other_dunder():
+    values = {'test_id': 'test_docstring', 'target_behavior': 'Documentation text',
+              'evidence_refs': ['src/click/core.py:L1-2'],
+              'acceptance_criterion': 'The docstring is corrected.',
+              'expected_original': 'fail', 'expected_patched': 'pass'}
+    from types import SimpleNamespace
+    scope = SimpleNamespace(repository_evidence=values['evidence_refs'],
+                            enterprise_constraints=[], acceptance_criteria=[values['acceptance_criterion']])
+    validate_generated_test(TestProposal(**values, code='import requests\n\ndef test_docstring():\n    assert requests.__doc__\n'), scope)
+    with pytest.raises(ValueError):
+        validate_generated_test(TestProposal(**values, code='import requests\n\ndef test_docstring():\n    assert requests.__dict__\n'), scope)

@@ -6,14 +6,58 @@ from fastapi.testclient import TestClient
 
 from app.api import create_app
 from app.workflows.api import Workflows
-from app.workflows.engine import ARCHIVES, replay
+from app.workflows.engine import ARCHIVES, archive, archive_availability
+from app.workflows import engine
+from app.agents.decision_engine import TaskAssessment
 from app.workflows.store import Conflict, RunStore
 from app.workflows.workspace import Workspace
+from app.agents.workspace import WorkspaceError, digest
+from workflow_contract_fixture import fast_result, planned_result
 
 
 BASE = '/api/v1/workflows'
 HEADERS = {'X-Workflow-Client': 'local'}
 FIXED = {'consistent': True, 'stale_files': [], 'snapshot_id': 'source-1'}
+
+
+def test_scope_expansion_requires_trusted_developer_named_path_and_details(tmp_path, monkeypatch):
+    (tmp_path / 'a.py').write_text('x = 1\n', encoding='utf-8')
+    (tmp_path / 'helper.py').write_text('y = 2\n', encoding='utf-8')
+    monkeypatch.setattr(engine, 'VENDOR', tmp_path)
+    task = TaskAssessment(target_files=['a.py'], scope='Change a.py', policy_status='applicable')
+    detail = {'path': 'helper.py', 'symbol': 'y', 'repository_evidence': ['helper.py:L1-1'],
+              'reason': 'The scoped file depends on this value.', 'dependencies': ['a.py'],
+              'enterprise_constraints': ['AP-1'], 'updated_risk': 'medium'}
+    expanded = engine._authorized_expansion(task, 'Update a.py and helper.py', ['helper.py'], [detail])
+    assert expanded.target_files == ['a.py', 'helper.py'] and expanded.planning_requested
+    assert engine._authorized_expansion(task, 'Update a.py', ['helper.py'], [detail]) is None
+    assert engine._authorized_expansion(task, 'Update a.py and helper.py', ['helper.py'], []) is None
+    assert engine._authorized_expansion(task, 'Update a.py and helper.py', ['helper.py'],
+                                        [{**detail, 'updated_risk': 'high'}]) is None
+
+
+def test_click_workspace_and_persisted_run_binding(tmp_path):
+    service = Workflows(tmp_path / 'click-runs.db', runner=worker, workspace=Workspace)
+    with TestClient(create_app(workflows=lambda: service), base_url='http://127.0.0.1',
+                    client=('127.0.0.1', 50123)) as client:
+        click = client.get(BASE + '/workspace', params={'repository': 'click'}).json()
+        assert click['name'] == 'click' and click['consistent'] and not click['stale_files']
+        assert click['chunk_count'] == 921
+        source = client.get(BASE + '/workspace/source',
+                            params={'repository': 'click', 'path': 'src/click/core.py'}).json()
+        assert 'class Context' in source['source']
+        assert client.get(BASE + '/workspace/source',
+                          params={'repository': 'click', 'path': 'src/requests/adapters.py'}).status_code == 404
+        created = launch(client, {'repository': 'click', 'text': 'Clarify Context documentation'})
+        flush(service)
+        run = detail(client, created)
+        assert run['input']['repository'] == 'click' and run['snapshot'] == click['snapshot_id']
+        assert client.get(BASE).json()[0]['repository'] == 'click'
+        assert client.post(BASE, headers=HEADERS, json={
+            'repository': 'click', 'template': 'editorial'}).status_code == 422
+        assert client.post(BASE, headers=HEADERS, json={
+            'repository': 'outside', 'text': 'Change code'}).status_code == 422
+    service.pool.shutdown()
 
 
 class Snapshot:
@@ -25,7 +69,7 @@ class Snapshot:
 
 
 def worker(request, emit):
-    """Already tested P4/P5 output as a fixture, with explicit stage boundaries."""
+    """Synthetic API contract data with explicit stage boundaries."""
     emit('assessing', 'Completed repository and policy retrieval.')
     if request['template']:
         if request['plan']:
@@ -34,11 +78,11 @@ def worker(request, emit):
             emit('planning', 'Planner finished.')
             emit('coding', 'Coding started.')
             emit('validating_patch', 'Patch checked.')
-            return replay('C')
+            return planned_result()
         emit('coding', 'Fast specification used.')
         emit('validating_patch', 'Patch checked.')
         emit('testing', 'Trusted checks finished.')
-        return replay('A')
+        return fast_result()
     code = 'known_policy_violation' if 'downgrade' in request['text'] else 'missing_evidence'
     issue = {'code': code, 'detail': 'Unresolved evidence.'}
     return {'decision': {'blocking_issues': [issue]}, 'escalation': {'stage': 'assessment', 'blocking_issues': [issue]}}
@@ -79,6 +123,7 @@ def test_fast_path_history_and_verified_download(configured):
     flush(service)
     run = detail(client, created)
     assert run['mode'] == 'live' and run['state'] == 'completed'
+    assert run['result']['synthetic_fixture'] is True
     assert run['metrics']['planner_invocations'] == 0
     assert [event['state'] for event in run['events']] == [
         'created', 'retrieving', 'assessing', 'coding', 'validating_patch', 'testing', 'completed']
@@ -102,25 +147,15 @@ def test_planned_fixture_reports_real_event_sequence_and_no_p5_download(configur
     assert client.get(f'{BASE}/{run["id"]}/artifacts/patch').status_code == 409
 
 
-def test_replays_preserve_archived_provenance_and_cannot_resume(configured):
+def test_missing_archives_are_reported_and_cannot_be_replayed(configured):
     client, _, _ = configured
-    expected = dict(A='completed', B='completed', C='incomplete', D='awaiting_human', E='completed', F='awaiting_human')
-    for case, state in expected.items():
+    options = client.get(BASE + '/options').json()
+    for item in options['demos']:
+        case = item['id']
+        assert not item['available'] and item['missing'] and not item['modified']
+        assert archive_availability(case)['available'] is False
         response = client.post(f'{BASE}/demos/{case}', headers=HEADERS, json={})
-        assert response.status_code == 201
-        run = response.json()
-        assert run['mode'] == 'replay' and run['state'] == state
-        assert run['result']['archive'] and len(run['events']) == 2
-        assert not run['intervention']['available_actions']
-        if case == 'E':
-            assert run['metrics']['repair_cycles'] == 1 and run['result']['original_execution'].startswith('Simulated')
-        if case == 'D':
-            assert run['metrics']['planner_invocations'] == 0 and not run['result'].get('coding')
-        if case == 'F':
-            assert run['result']['testing']['failure_category'] == 'test_timeout'
-        assert client.post(f'{BASE}/{run["id"]}/resume',
-                           json={'action': 'retry', 'notes': 'Try again.', 'revision': run['revision']},
-                           headers=HEADERS).status_code == 409
+        assert response.status_code == 409
 
 
 def test_clarification_reassesses_once_and_keeps_original_record(configured):
@@ -193,13 +228,28 @@ def test_interrupted_runs_are_not_restarted(tmp_path):
 
 def test_archive_and_database_corruption_rejected(configured, monkeypatch):
     client, service, _ = configured
-    response = client.post(f'{BASE}/demos/B', headers=HEADERS, json={})
-    run_id = response.json()['id']
+    run = launch(client, {'template': 'editorial'})
+    flush(service)
+    run_id = run['id']
     with service.store.transaction() as db:
         db.execute('UPDATE runs SET result = ? WHERE id = ?', (json.dumps({'testing': 'tampered'}), run_id))
     assert client.get(f'{BASE}/{run_id}/artifacts/patch').status_code == 409
     monkeypatch.setitem(ARCHIVES, 'P5_CASE_B_OUTPUT.json', '0' * 64)
     assert client.post(f'{BASE}/demos/B', headers=HEADERS, json={}).status_code == 409
+
+
+def test_archive_hash_gate_with_separate_synthetic_bytes(tmp_path, monkeypatch):
+    name = 'P5_CASE_B_OUTPUT.json'
+    raw = b'{"synthetic_fixture": true}\n'
+    (tmp_path / name).write_bytes(raw)
+    monkeypatch.setattr(engine, 'ROOT', tmp_path)
+    monkeypatch.setitem(ARCHIVES, name, digest(raw))
+    origins = {}
+    assert archive(name, origins) == {'synthetic_fixture': True}
+    assert origins[name] == digest(raw)
+    (tmp_path / name).write_bytes(b'{"synthetic_fixture": false}\n')
+    with pytest.raises(WorkspaceError, match='SHA-256'):
+        archive(name, {})
 
 
 def test_local_access_validation_and_secret_redaction(configured, monkeypatch):

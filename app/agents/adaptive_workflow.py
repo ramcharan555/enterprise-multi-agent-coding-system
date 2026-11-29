@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from app.agents.decision_engine import Blocker, DecisionPolicy, TaskAssessment, decide
+from app.agents.workspace import WorkspaceError, safe_new_file
 from app.agents.planner import ChangePlan, get_code_context, get_knowledge_context, run_planner, validate_plan
 
 
@@ -74,7 +75,13 @@ def _verify_scope(root, task, code):
             continue
         pointers.extend(matches)
         hashes[path] = hashlib.sha256(raw).hexdigest()
+    for path in task.create_files:
+        try:
+            safe_new_file(root, path)
+        except (WorkspaceError, OSError):
+            issues.append(f'No safe create destination for assessed target {path}.')
     snapshot = {'repository_root': root.as_posix(), 'scope_file_sha256': hashes,
+                'create_files': list(task.create_files),
                 'snapshot_id': hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()}
     return snapshot, pointers, issues
 
@@ -129,6 +136,8 @@ class AdaptiveWorkflow:
             except (RuntimeError, ValueError, OSError):
                 retrieved = []
             snapshot, pointers, missing = _verify_scope(self.root, task, code)
+            missing.extend(f'Create path {path} was not explicitly requested.'
+                           for path in task.create_files if path not in request)
             scoped_policy, policy_issues = _scope_policy(task, retrieved)
             if not pointers and not missing:
                 missing.append('No assessed repository target has verified evidence.')
@@ -185,6 +194,7 @@ class AdaptiveWorkflow:
                 handoff = {'kind': 'change_plan', 'input': planner_result['plan']}
         if handoff:
             handoff.update(stage='coding', allowed_target_files=list(snapshot['scope_file_sha256']),
+                           allowed_create_files=list(snapshot['create_files']),
                            scope=task.scope, acceptance_criteria=task.acceptance_criteria,
                            required_checks=task.required_checks, grounding=grounding,
                            workspace_mode='isolated_patch_only')
@@ -224,8 +234,16 @@ class AdaptiveWorkflow:
             plan = None
         if plan is None or not result.get('valid') or not validate_plan(plan, code, constraints).valid:
             return Blocker(code='structural_validation', detail='No structurally valid plan after bounded planning.')
-        if (not plan.affected_files or any(item.action != 'modify' or item.path not in snapshot['scope_file_sha256']
-                                          or not set(item.evidence) <= set(pointers) for item in plan.affected_files)):
+        def in_scope(item):
+            if item.action == 'modify':
+                return item.path in snapshot['scope_file_sha256'] and set(item.evidence) <= set(pointers)
+            if item.action == 'create':
+                marker = f'request:{item.path}'
+                return (item.path in snapshot['create_files'] and marker in item.evidence
+                        and bool(set(item.evidence) & set(pointers))
+                        and set(item.evidence) <= (set(pointers) | {marker}))
+            return False
+        if not plan.affected_files or not all(in_scope(item) for item in plan.affected_files):
             return Blocker(code='scope_violation', detail='The generated plan exceeds the verified file or evidence scope.')
         if decision.semantic_review_required and result.get('semantic_review_verdict') != 'pass':
             return Blocker(code='semantic_review', detail='Required semantic review did not pass. Resolve the recorded findings or supply new evidence.')

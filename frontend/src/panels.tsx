@@ -1,11 +1,17 @@
 import { useState } from 'react'
 import { Activity, ArrowDownToLine, ArrowLeft, CheckCircle2, ChevronRight, Clock3, FileCode2, GitBranch,
   GitPullRequest, ListChecks, ShieldAlert } from 'lucide-react'
-import { activeStates, base, counts, diffLines, executionLabel, fields, label, list, type Fields, type Json,
+import { activeStates, base, counts, diffLines, executionLabel, fields, label, list, runRepository, type Fields, type Json,
   type Options, type Run } from './model'
 
 const tabs = ['Activity', 'Evidence', 'Plan', 'Patch', 'Verification']
 const string = (value: Json | undefined) => typeof value === 'string' ? value : ''
+const displayPolicyPath = (value: Json | undefined) => {
+  const path = string(value).replaceAll('\\', '/')
+  const marker = '/demo-corpus/'
+  const position = path.lastIndexOf(marker)
+  return position < 0 ? path : path.slice(position + 1)
+}
 const when = (date: string) => new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const ms = (value: Json | undefined) => typeof value === 'number' ? (value / 1000).toFixed(2) + ' s' : '—'
 
@@ -144,7 +150,7 @@ function Verification({ run, result }: { run: Run; result: Fields }) {
     <section className="panel inner"><h2>Policy verification</h2>
       {!list(testing.policy_verification).length && <p>No executable policy verification was recorded.</p>}
       {list(testing.policy_verification).map((value, i) => { const rule = fields(value); return <div key={i} className="row-card">
-        <b>{label(rule.id)}</b> <span className="badge neutral">{label(rule.status)}</span><p>{string(rule.source)}</p><SimpleList items={list(rule.checks)} />
+        <b>{label(rule.id)}</b> <span className="badge neutral">{label(rule.status)}</span><p>{displayPolicyPath(rule.source)}</p><SimpleList items={list(rule.checks)} />
       </div> })}
       {!!list(testing.generated_tests).length && <details className="row-card"><summary>Acceptance test proposals</summary>
         <pre>{JSON.stringify(testing.generated_tests, null, 2)}</pre></details>}
@@ -202,6 +208,7 @@ export function RunPanel({ run, onNew, onEvidence, onSubmit, options, busy }: {
   const metrics = run.metrics ?? {}
   const live = activeStates.has(run.state)
   const historical = options?.demos.find(d => d.id === run.input.case)
+  const runWorkspace = runRepository(run)
   const title = string(result.developer_request) || run.title
   return <>
     <section className="heading run-heading">
@@ -209,7 +216,7 @@ export function RunPanel({ run, onNew, onEvidence, onSubmit, options, busy }: {
       <div className="run-badges"><span className={'badge ' + run.state}>{live ? <Activity size={13} /> : run.state === 'completed' ? <CheckCircle2 size={13} /> : <Clock3 size={13} />}{label(run.state)}</span>
         <span className="badge neutral">{executionLabel(run)}</span></div>
       <h1>{title.replace(/^CHANGE_REQUEST:\s*/i, '')}</h1>
-      <p>{historical?.provenance ?? 'Current Requests workspace'} · {new Date(run.created_at).toLocaleDateString()} · {ms(run.duration_ms)}</p>
+      <p>{historical?.provenance ?? (runWorkspace ? `Current ${runWorkspace === 'click' ? 'Click' : 'Requests'} workspace` : 'Repository identity unavailable')} · {new Date(run.created_at).toLocaleDateString()} · {ms(run.duration_ms)}</p>
     </section>
     <Intervention run={run} options={options} busy={busy} onSubmit={onSubmit} />
     <div className="tabs" aria-label="Run views">{tabs.map(name => <button className={tab === name ? 'current' : ''} key={name}
@@ -224,7 +231,7 @@ export function RunPanel({ run, onNew, onEvidence, onSubmit, options, busy }: {
         <SimpleList items={list(decision.decision_reasons)} />
         {!!Object.keys(fields(result.task_assessment)).length && <details className="row-card">
           <summary>Evidence-grounded task assessment</summary>
-          <Grid rows={([['Repository', 'Requests'], ['Retrieval snapshot', label(fields(result.index_provenance).snapshot_id)],
+          <Grid rows={([['Repository', label(runRepository(run))], ['Retrieval snapshot', label(fields(result.index_provenance).snapshot_id)],
             ['Encoder revision', label(fields(result.index_provenance).model_revision)]])} />
           <pre>{JSON.stringify(result.task_assessment, null, 2)}</pre>
         </details>}

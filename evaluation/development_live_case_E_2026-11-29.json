@@ -1,0 +1,343 @@
+{
+  "case": "E",
+  "provenance": "live Cloudflare provider; development only",
+  "started_utc": "2026-11-29T08:52:30.001124+00:00",
+  "request": "CHANGE_REQUEST: Update src/requests/_internal_utils.py unicode_is_ascii so bytes and None return False, while ASCII strings remain True and non-ASCII strings remain False. If a trusted regression fails, perform one bounded repair from the observed feedback and retest.",
+  "repository": "requests",
+  "snapshot_id": "9ca5adf2fe61c415e438cbb8e9da1f5dc062aacf92e828b28a67745384a35179",
+  "result": {
+    "developer_request": "CHANGE_REQUEST: Update src/requests/_internal_utils.py unicode_is_ascii so bytes and None return False, while ASCII strings remain True and non-ASCII strings remain False. If a trusted regression fails, perform one bounded repair from the observed feedback and retest.",
+    "assessment_source": "Conservative repository and policy assessment",
+    "decision": {
+      "task_complexity": "unknown",
+      "risk_level": "unknown",
+      "execution_path": "human_assisted",
+      "planner_required": false,
+      "semantic_review_required": false,
+      "human_intervention_required": true,
+      "autonomous_execution_allowed": false,
+      "decision_reasons": [
+        "Complexity could not be established from the scoped assessment.",
+        "Policy applicability is unverified. Supply a sourced, scoped policy assessment.",
+        "Scope, compatibility expectations or independent verification are not established.",
+        "Supply a grounded risk assessment before handoff.",
+        "Supply assessed scope, target files, acceptance criteria and checks."
+      ],
+      "evidence_sufficient": false,
+      "missing_evidence": [
+        "Policy applicability is unverified. Supply a sourced, scoped policy assessment."
+      ],
+      "blocking_issues": [
+        {
+          "code": "missing_evidence",
+          "detail": "Policy applicability is unverified. Supply a sourced, scoped policy assessment.",
+          "source": null
+        },
+        {
+          "code": "requirements",
+          "detail": "Scope, compatibility expectations or independent verification are not established.",
+          "source": "Conservative repository and policy assessment"
+        },
+        {
+          "code": "risk_unknown",
+          "detail": "Supply a grounded risk assessment before handoff.",
+          "source": null
+        },
+        {
+          "code": "scope_incomplete",
+          "detail": "Supply assessed scope, target files, acceptance criteria and checks.",
+          "source": null
+        }
+      ],
+      "recommended_next_action": "resolve_blockers",
+      "workflow_status": "blocked"
+    },
+    "initial_execution_path": "human_assisted",
+    "grounding": {
+      "repository_evidence": [
+        "src/requests/_internal_utils.py:L39-51",
+        "src/requests/_internal_utils.py:L1-51"
+      ],
+      "policy_evidence": [],
+      "policy_status": "unknown",
+      "policy_scope_reason": "",
+      "repository_snapshot": {
+        "repository_root": "C:/Users/panth/OneDrive/Pictures/Documents/enterprise-coding-agent/repositories/requests",
+        "scope_file_sha256": {
+          "src/requests/_internal_utils.py": "3c72d298d4a062c5eb87d62241b55f0d6cc884cab8fbb4b70b1f0587317b149f"
+        },
+        "create_files": [],
+        "snapshot_id": "df17a3b45be09a4d839d9051f37562857f6494214109c15c61ca4e032ed6c634"
+      },
+      "retrieved_policy_evidence": [
+        {
+          "id": "TP-1",
+          "rule": "TP-1. The ASCII predicate must return False for non-string inputs while preserving its existing True and False results for ASCII and non-ASCII strings. Verify all three cases locally without network access or changes to existing tests.",
+          "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\testing\\verification-policy.md",
+          "section": "Local ASCII predicate",
+          "source_sha256": "fbc1a5de05bde325d527ec5fea39ccb1902dc93a131337cbf01fbc5c7abe4d8e"
+        },
+        {
+          "id": "RS-1",
+          "rule": "RS-1. Block any redirect hop from HTTPS to HTTP before the HTTP request is transmitted, even if the host stays the same or the Authorization header would be stripped. Evaluate the source and resolved destination schemes for each hop, including after a chain upgrades to HTTPS. Apply the policy to the Session redirect flow, including any prepared next request it exposes for later sending. Report the block through a clear, documented Requests-compatible failure without including credentials or full sensitive URLs in error text.",
+          "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\redirect\\redirect-security-policy.md",
+          "section": "Transport security",
+          "source_sha256": "5a881c5590c536f883437b3733a888c2f53fbaea15cbb351dfacb029cb723192"
+        },
+        {
+          "id": "RS-3",
+          "rule": "RS-3. Use deterministic local tests to prove no HTTP request is sent for a blocked HTTPS downgrade, including an HTTPS-to-HTTP hop later in a chain. Cover allowed same-scheme redirects, upgrades, and relative or scheme-relative targets. Reconcile the existing auth-stripping-on-downgrade integration test with the new policy and retain direct coverage of `should_strip_auth`. Run the existing redirect history, method/body, and authorization regression tests.",
+          "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\redirect\\redirect-security-policy.md",
+          "section": "Verification requirements",
+          "source_sha256": "5a881c5590c536f883437b3733a888c2f53fbaea15cbb351dfacb029cb723192"
+        }
+      ]
+    },
+    "planner": null,
+    "handoff": null,
+    "escalation": {
+      "developer_request": "CHANGE_REQUEST: Update src/requests/_internal_utils.py unicode_is_ascii so bytes and None return False, while ASCII strings remain True and non-ASCII strings remain False. If a trusted regression fails, perform one bounded repair from the observed feedback and retest.",
+      "stage": "assessment",
+      "reason": "missing_evidence",
+      "blocking_issues": [
+        {
+          "code": "missing_evidence",
+          "detail": "Policy applicability is unverified. Supply a sourced, scoped policy assessment.",
+          "source": null
+        },
+        {
+          "code": "requirements",
+          "detail": "Scope, compatibility expectations or independent verification are not established.",
+          "source": "Conservative repository and policy assessment"
+        },
+        {
+          "code": "risk_unknown",
+          "detail": "Supply a grounded risk assessment before handoff.",
+          "source": null
+        },
+        {
+          "code": "scope_incomplete",
+          "detail": "Supply assessed scope, target files, acceptance criteria and checks.",
+          "source": null
+        }
+      ],
+      "grounding": {
+        "repository_evidence": [
+          "src/requests/_internal_utils.py:L39-51",
+          "src/requests/_internal_utils.py:L1-51"
+        ],
+        "policy_evidence": [],
+        "policy_status": "unknown",
+        "policy_scope_reason": "",
+        "repository_snapshot": {
+          "repository_root": "C:/Users/panth/OneDrive/Pictures/Documents/enterprise-coding-agent/repositories/requests",
+          "scope_file_sha256": {
+            "src/requests/_internal_utils.py": "3c72d298d4a062c5eb87d62241b55f0d6cc884cab8fbb4b70b1f0587317b149f"
+          },
+          "create_files": [],
+          "snapshot_id": "df17a3b45be09a4d839d9051f37562857f6494214109c15c61ca4e032ed6c634"
+        },
+        "retrieved_policy_evidence": [
+          {
+            "id": "TP-1",
+            "rule": "TP-1. The ASCII predicate must return False for non-string inputs while preserving its existing True and False results for ASCII and non-ASCII strings. Verify all three cases locally without network access or changes to existing tests.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\testing\\verification-policy.md",
+            "section": "Local ASCII predicate",
+            "source_sha256": "fbc1a5de05bde325d527ec5fea39ccb1902dc93a131337cbf01fbc5c7abe4d8e"
+          },
+          {
+            "id": "RS-1",
+            "rule": "RS-1. Block any redirect hop from HTTPS to HTTP before the HTTP request is transmitted, even if the host stays the same or the Authorization header would be stripped. Evaluate the source and resolved destination schemes for each hop, including after a chain upgrades to HTTPS. Apply the policy to the Session redirect flow, including any prepared next request it exposes for later sending. Report the block through a clear, documented Requests-compatible failure without including credentials or full sensitive URLs in error text.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\redirect\\redirect-security-policy.md",
+            "section": "Transport security",
+            "source_sha256": "5a881c5590c536f883437b3733a888c2f53fbaea15cbb351dfacb029cb723192"
+          },
+          {
+            "id": "RS-3",
+            "rule": "RS-3. Use deterministic local tests to prove no HTTP request is sent for a blocked HTTPS downgrade, including an HTTPS-to-HTTP hop later in a chain. Cover allowed same-scheme redirects, upgrades, and relative or scheme-relative targets. Reconcile the existing auth-stripping-on-downgrade integration test with the new policy and retain direct coverage of `should_strip_auth`. Run the existing redirect history, method/body, and authorization regression tests.",
+            "source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\redirect\\redirect-security-policy.md",
+            "section": "Verification requirements",
+            "source_sha256": "5a881c5590c536f883437b3733a888c2f53fbaea15cbb351dfacb029cb723192"
+          }
+        ]
+      },
+      "attempt_history": [
+        {
+          "stage": "retrieval",
+          "attempt": 1,
+          "missing_evidence": [
+            "Policy applicability is unverified. Supply a sourced, scoped policy assessment."
+          ],
+          "repository_pointers": [
+            "src/requests/_internal_utils.py:L39-51",
+            "src/requests/_internal_utils.py:L1-51"
+          ],
+          "retrieved_policy_ids": [
+            "TP-1",
+            "RS-1",
+            "RS-3"
+          ]
+        },
+        {
+          "stage": "retrieval",
+          "attempt": 2,
+          "missing_evidence": [
+            "Policy applicability is unverified. Supply a sourced, scoped policy assessment."
+          ],
+          "repository_pointers": [
+            "src/requests/_internal_utils.py:L39-51",
+            "src/requests/_internal_utils.py:L1-51"
+          ],
+          "retrieved_policy_ids": [
+            "TP-1",
+            "RS-1",
+            "RS-3"
+          ]
+        }
+      ],
+      "previous_agent_outputs": {
+        "recorded": null,
+        "planner": null
+      },
+      "suggested_resolution": "Resolve the specific blockers and reassess against fresh evidence.",
+      "developer_input_required": [
+        "Policy applicability is unverified. Supply a sourced, scoped policy assessment.",
+        "Scope, compatibility expectations or independent verification are not established.",
+        "Supply a grounded risk assessment before handoff.",
+        "Supply assessed scope, target files, acceptance criteria and checks."
+      ],
+      "continuation_actions": [
+        "cancel",
+        "clarify",
+        "retry",
+        "supply_evidence"
+      ]
+    },
+    "attempt_history": [
+      {
+        "stage": "retrieval",
+        "attempt": 1,
+        "missing_evidence": [
+          "Policy applicability is unverified. Supply a sourced, scoped policy assessment."
+        ],
+        "repository_pointers": [
+          "src/requests/_internal_utils.py:L39-51",
+          "src/requests/_internal_utils.py:L1-51"
+        ],
+        "retrieved_policy_ids": [
+          "TP-1",
+          "RS-1",
+          "RS-3"
+        ]
+      },
+      {
+        "stage": "retrieval",
+        "attempt": 2,
+        "missing_evidence": [
+          "Policy applicability is unverified. Supply a sourced, scoped policy assessment."
+        ],
+        "repository_pointers": [
+          "src/requests/_internal_utils.py:L39-51",
+          "src/requests/_internal_utils.py:L1-51"
+        ],
+        "retrieved_policy_ids": [
+          "TP-1",
+          "RS-1",
+          "RS-3"
+        ]
+      }
+    ],
+    "resolution_history": [],
+    "structural_and_review": {
+      "structural_valid": null,
+      "semantic_verdict": null
+    },
+    "human_decision_status": "required",
+    "authorization_binding": "7c0459eb69b91cb04e7274d49801b4a2dc8a02de18ff468108c418cbd355e1d0",
+    "ready_for_coding": false,
+    "retrieved_repository_evidence": [
+      "src/requests/_internal_utils.py:L39-51",
+      "src/requests/cookies.py:L391-399",
+      "src/requests/_internal_utils.py:L1-51",
+      "src/requests/__init__.py:L1-219",
+      "src/requests/utils.py:L633-671",
+      "setup.py:L1-9",
+      "src/requests/__init__.py:L60-96",
+      "src/requests/exceptions.py:L157-158",
+      "src/requests/sessions.py:L370-392",
+      "src/requests/compat.py:L1-115",
+      "src/requests/auth.py:L268-271",
+      "tests/test_requests.py:L1546-1556"
+    ],
+    "coding": null,
+    "testing": null,
+    "index_provenance": {
+      "schema_version": 2,
+      "snapshot_id": "f7fb9ade694ec7eab1cbb750d5a84ae001373922e699822773174778e917f1c8",
+      "model_revision": "d9f3a534af4252f04b10cd9f78e05037542d10f6"
+    },
+    "task_assessment": {
+      "source": "Conservative repository and policy assessment",
+      "scope": "",
+      "target_files": [
+        "src/requests/_internal_utils.py"
+      ],
+      "create_files": [],
+      "acceptance_criteria": [],
+      "required_checks": [],
+      "kind": "unknown",
+      "test_scope": "unknown",
+      "dependencies": "unknown",
+      "architecture_change": false,
+      "public_interface_change": false,
+      "ambiguous_requirements": [
+        "Scope, compatibility expectations or independent verification are not established."
+      ],
+      "unresolved_assumptions": [],
+      "risk": "unknown",
+      "risk_factors": [],
+      "policy_status": "unknown",
+      "policy_source": "",
+      "policy_markers": [],
+      "policy_scope_reason": "",
+      "policy_conflicts": [],
+      "planning_requested": false,
+      "review_requested": false,
+      "target_symbols": [
+        "unicode_is_ascii"
+      ],
+      "repository_evidence": [
+        "src/requests/_internal_utils.py:L39-51"
+      ],
+      "candidate_policy_ids": [
+        "TP-1",
+        "RS-1",
+        "RS-3"
+      ]
+    },
+    "repository": "requests"
+  },
+  "events": [
+    {
+      "state": "retrieving",
+      "message": "Gathering repository and lexical policy evidence for open request assessment."
+    },
+    {
+      "state": "retrieving",
+      "message": "Repository and policy retrieval attempt 1 started."
+    },
+    {
+      "state": "retrieving",
+      "message": "Repository and policy retrieval attempt 2 started."
+    },
+    {
+      "state": "assessing",
+      "message": "Retrieval returned 12 repository pointers and 3 policy excerpts. Adaptive assessment started."
+    },
+    {
+      "state": "assessing",
+      "message": "Planner and coding skipped because adaptive assessment could not establish an eligible handoff."
+    }
+  ],
+  "elapsed_ms": 16712.3
+}

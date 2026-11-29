@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\panth\AppData\Local\Programs\Python\Python310\lib\runpy.py", line 187, in _run_module_as_main
+    mod_name, mod_spec, code = _get_module_details(mod_name, _Error)
+  File "C:\Users\panth\AppData\Local\Programs\Python\Python310\lib\runpy.py", line 146, in _get_module_details
+    return _get_module_details(pkg_main_name, error)
+  File "C:\Users\panth\AppData\Local\Programs\Python\Python310\lib\runpy.py", line 110, in _get_module_details
+    __import__(pkg_name)
+  File "<frozen importlib._bootstrap>", line 1027, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1006, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 688, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 879, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1016, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1074, in get_data
+OSError: [Errno 22] Invalid argument

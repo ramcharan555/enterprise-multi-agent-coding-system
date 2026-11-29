@@ -49,6 +49,28 @@ def safe_file(root, name):
     return cursor
 
 
+def safe_new_file(root, name):
+    """Resolve an explicitly authorized new file without following a reparse point."""
+    check_name(name)
+    cursor = root
+    _plain(cursor)
+    for part in name.split('/')[:-1]:
+        cursor = cursor / part
+        if not cursor.exists():
+            raise WorkspaceError('New files require an existing, verified parent directory.')
+        info = _plain(cursor)
+        if not stat.S_ISDIR(info.st_mode):
+            raise WorkspaceError('New file parent is not a directory.')
+    target = cursor / name.split('/')[-1]
+    # A case-only spelling must not turn a create into a modify on Windows,
+    # or become a different operation when the patch is replayed on Linux.
+    if any(entry.name.casefold() == target.name.casefold() for entry in os.scandir(cursor)):
+        raise WorkspaceError('Create operation cannot overwrite an existing path.')
+    if not target.parent.resolve(strict=True).is_relative_to(root.resolve(strict=True)):
+        raise WorkspaceError('Create operation escapes the scoped root.')
+    return target
+
+
 def capture(root, expected):
     if not expected or len({p.casefold() for p in expected}) != len(expected):
         raise WorkspaceError('Scope is empty or contains case-equivalent paths.')
@@ -102,13 +124,19 @@ def inspect(root, expected):
 
 def git_patch(before, after):
     pieces = []
-    for name in sorted(before):
-        if before[name] == after[name]:
+    for name in sorted(set(before) | set(after)):
+        if before.get(name) == after.get(name):
             continue
         old, new = f'a/{name}'.encode(), f'b/{name}'.encode()
         pieces.append(b'diff --git ' + old + b' ' + new + b'\n')
-        for line in difflib.diff_bytes(difflib.unified_diff, before[name].splitlines(keepends=True),
-                                        after[name].splitlines(keepends=True), fromfile=old, tofile=new):
+        if name not in before:
+            pieces.append(b'new file mode 100644\n')
+        for line in difflib.diff_bytes(
+                difflib.unified_diff,
+                before.get(name, b'').splitlines(keepends=True),
+                after.get(name, b'').splitlines(keepends=True),
+                fromfile=old if name in before else b'/dev/null',
+                tofile=new):
             pieces.append(line if line.endswith(b'\n') else line + b'\n\\ No newline at end of file\n')
     return b''.join(pieces)
 

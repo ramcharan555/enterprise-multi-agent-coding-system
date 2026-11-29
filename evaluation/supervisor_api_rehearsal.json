@@ -1,0 +1,40 @@
+{
+  "provenance": "actual loopback FastAPI and built React HTTP responses; read-only",
+  "html_status": 200,
+  "html_has_bundle": true,
+  "options_status": 200,
+  "repositories": [
+    "requests",
+    "click"
+  ],
+  "unavailable_archives": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+  ],
+  "repositories_checked": {
+    "requests": {
+      "workspace_status": 200,
+      "preview_status": 200,
+      "consistent": true,
+      "stale": [],
+      "files": 37,
+      "chunks": 716,
+      "snapshot_id": "9ca5adf2fe61c415e438cbb8e9da1f5dc062aacf92e828b28a67745384a35179",
+      "preview_path": "src/requests/adapters.py"
+    },
+    "click": {
+      "workspace_status": 200,
+      "preview_status": 200,
+      "consistent": true,
+      "stale": [],
+      "files": 38,
+      "chunks": 921,
+      "snapshot_id": "1c44f007f6992321b0fcbaee269f55a405c1c680d3e975e7357edc290d560c5a",
+      "preview_path": "src/click/core.py"
+    }
+  }
+}

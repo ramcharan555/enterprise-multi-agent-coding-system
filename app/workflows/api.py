@@ -17,9 +17,9 @@ from app.agents.adaptive_workflow import HumanResolution
 from app.agents.workspace import WorkspaceError
 from app.llm.cloudflare import redact_cloudflare_secrets
 from app.llm.config import load_local_environment
-from app.workflows.engine import DEMOS, execute, measurements, replay, safe_result, template_data, verified_patch
+from app.workflows.engine import DEMOS, archive_availability, execute, measurements, replay, safe_result, template_data, verified_patch
 from app.workflows.store import ACTIVE, Conflict, RunStore
-from app.workflows.workspace import ROOT, Workspace, policy_documents
+from app.workflows.workspace import ROOT, REPOSITORIES, Workspace, policy_documents
 
 
 Template = Literal['editorial', 'ascii']
@@ -31,6 +31,7 @@ class CreateRun(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     text: Annotated[str, Field(max_length=4000)] = ''
     template: Template | None = None
+    repository: Literal['requests', 'click'] = 'requests'
     plan: bool = False
     submission_id: UUID | None = None
 
@@ -74,6 +75,8 @@ def _clean(text):
 def _request(body):
     text = _clean(body.text)
     if body.template:
+        if body.repository != 'requests':
+            raise HTTPException(422, 'Archived Requests profiles cannot run against Click.')
         _, canonical, *_ = template_data()[body.template]
         if text and text != canonical:
             raise HTTPException(422, 'The verified profile requires its exact assessed request. Clear the profile for custom intake.')
@@ -82,7 +85,7 @@ def _request(body):
         raise HTTPException(422, 'Enter a change request.')
     if not text.upper().startswith('CHANGE_REQUEST:'):
         text = f'CHANGE_REQUEST: {text}'
-    return {'text': text, 'template': body.template, 'plan': body.plan}
+    return {'text': text, 'template': body.template, 'plan': body.plan, 'repository': body.repository}
 
 
 def _state(result):
@@ -124,6 +127,13 @@ class Workflows:
         self.workspace = workspace
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='workflow')
 
+    def workspace_for(self, repository):
+        if repository == 'requests':
+            return self.workspace()
+        if self.workspace is not Workspace:
+            raise WorkspaceError('The configured workspace has no Click repository.')
+        return self.workspace(repository)
+
     def run(self, run_id):
         record = self.store.claim(run_id)
         if record is None:
@@ -131,13 +141,14 @@ class Workflows:
         started = perf_counter()
         result = None
         try:
-            before = self.workspace().snapshot()
+            repository = record['input'].get('repository', 'requests')
+            before = self.workspace_for(repository).snapshot()
             if before['snapshot_id'] != record['snapshot'] or not before['consistent'] or before['stale_files']:
                 raise WorkspaceError('The Requests index, policy or source snapshot is stale. Start a new run after reassessment.')
             def progress(state, message):
                 self.store.progress(run_id, state, redact_cloudflare_secrets(message))
             result = safe_result(self.runner({**record['input'], 'snapshot_id': record['snapshot']}, progress))
-            if self.workspace().snapshot() != before:
+            if self.workspace_for(repository).snapshot() != before:
                 raise WorkspaceError('The source, index or policy changed while verification was running.')
             state, message = _state(result)
         except (WorkspaceError, ValidationError):
@@ -156,18 +167,20 @@ class Workflows:
         testing = result.get('testing') or {}
         if testing.get('failure_category') == 'unsupported_isolation':
             record['isolation'] = 'No approved execution backend for this scope. A proposed patch is available for review.'
+        elif (testing.get('baseline') or {}).get('environment', {}).get('backend') == 'docker':
+            record['isolation'] = 'Restricted Docker profile for the registered repository and reviewed test snapshot.'
         else:
-            record['isolation'] = 'Trusted-host Requests profile. Unapproved patches and generated tests cannot execute.'
+            record['isolation'] = 'Only reviewed execution profiles can run the current source and tests.'
         return record
 
     def resume(self, run_id, body):
         notes = _clean(body.notes)
         if not notes:
             raise HTTPException(422, 'Explain the clarification or retry.')
-        snapshot = self.workspace().snapshot()
         with self.store.transaction() as db:
             row = self.store.row(db, run_id)
             current = self.store.encode(row)
+            snapshot = self.workspace_for(current['input'].get('repository', 'requests')).snapshot()
             if row['revision'] != body.revision or body.action not in intervention(current)['available_actions']:
                 raise Conflict('The resume action is stale or unavailable for this blocker.')
             if not snapshot['consistent'] or snapshot['stale_files'] or snapshot['snapshot_id'] != row['snapshot']:
@@ -176,7 +189,8 @@ class Workflows:
             if body.action == 'clarify':
                 if not body.template:
                     raise HTTPException(422, 'Select the exact replacement request to reassess.')
-                supplied = _request(CreateRun(template=body.template, plan=supplied['plan']))
+                supplied = _request(CreateRun(template=body.template, plan=supplied['plan'],
+                                              repository=supplied.get('repository', 'requests')))
             elif body.template:
                 raise HTTPException(422, 'Retry uses the same assessed request and scope.')
             resolution = HumanResolution(source='local workspace operator', notes=notes, action=body.action)
@@ -226,13 +240,14 @@ def create_router(services=None):
     router = WorkflowRoutes(services or default_service)
 
     @router.get('/workspace')
-    def workspace():
-        return router.service().workspace().describe()
+    def workspace(repository: Literal['requests', 'click'] = 'requests'):
+        return router.service().workspace_for(repository).describe()
 
     @router.get('/workspace/source')
-    def source(path: Annotated[str, Query(max_length=180)]):
+    def source(path: Annotated[str, Query(max_length=180)],
+               repository: Literal['requests', 'click'] = 'requests'):
         try:
-            item = router.service().workspace().preview(path)
+            item = router.service().workspace_for(repository).preview(path)
             load_local_environment()
             item['source'] = redact_cloudflare_secrets(item['source'])
             return item
@@ -246,8 +261,10 @@ def create_router(services=None):
 
     @router.get('/options')
     def options():
-        return {'demos': [{'id': key, 'title': row[0], 'provenance': row[1]} for key, row in DEMOS.items()],
-                'templates': [{'id': key, 'title': row[0], 'text': row[1]} for key, row in template_data().items()]}
+        return {'demos': [{'id': key, 'title': row[0], 'provenance': row[1],
+                           **archive_availability(key)} for key, row in DEMOS.items()],
+                'templates': [{'id': key, 'title': row[0], 'text': row[1]} for key, row in template_data().items()],
+                'repositories': list(REPOSITORIES)}
 
     @router.get('')
     def history():
@@ -257,7 +274,7 @@ def create_router(services=None):
     def create(body: CreateRun):
         service = router.service()
         requested = _request(body)
-        snapshot = service.workspace().snapshot()
+        snapshot = service.workspace_for(requested['repository']).snapshot()
         record = service.store.create('live', requested['text'], requested, snapshot['snapshot_id'],
                                       str(body.submission_id) if body.submission_id else None)
         if record['state'] == 'created':
@@ -274,7 +291,7 @@ def create_router(services=None):
                 state = 'incomplete'
         except (OSError, WorkspaceError, ValidationError):
             raise HTTPException(409, 'The pinned demo is unavailable, was modified, or its source is stale.') from None
-        snapshot = service.workspace().snapshot()
+        snapshot = service.workspace_for('requests').snapshot()
         if not snapshot['consistent'] or snapshot['stale_files']:
             raise HTTPException(409, 'The repository index is stale or inconsistent.')
         record = service.store.create('replay', DEMOS[case][0], {'case': case}, snapshot['snapshot_id'])
@@ -324,7 +341,8 @@ def create_router(services=None):
         if record['state'] in ACTIVE:
             raise Conflict('Wait for a terminal result before exporting artifacts.')
         if kind == 'patch':
-            if record['state'] != 'completed' or service.workspace().snapshot()['snapshot_id'] != record['snapshot']:
+            if (record['state'] != 'completed'
+                    or service.workspace_for(record['input'].get('repository', 'requests')).snapshot()['snapshot_id'] != record['snapshot']):
                 raise Conflict('The verified patch is unavailable for this run or snapshot.')
             content, media, extension = verified_patch(record['result']), 'text/plain', 'patch'
         else:

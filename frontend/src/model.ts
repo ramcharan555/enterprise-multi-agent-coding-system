@@ -3,11 +3,20 @@ export type Fields = { [key: string]: Json }
 export type Event = { revision: number; at: string; state: string; message: string }
 export type RunSummary = {
   id: string; title: string; state: string; mode: 'live' | 'replay'
+  repository?: 'requests' | 'click'
   snapshot: string; created_at: string; updated_at: string; revision: number; duration_ms: number | null
 }
 export type Run = RunSummary & {
   input: Fields; result: Fields | null; events: Event[]; metrics: Fields | null
   intervention: Fields; isolation: string
+}
+export type Repository = 'requests' | 'click'
+export function runRepository(run: Run | RunSummary): Repository | undefined {
+  const recorded = 'input' in run ? run.input.repository ?? run.repository : run.repository
+  return recorded === 'requests' || recorded === 'click' ? recorded : undefined
+}
+export function matchingIndex(index: Index | undefined, repository: Repository, snapshot?: string): Index | undefined {
+  return index?.name === repository && (!snapshot || index.snapshot_id === snapshot) ? index : undefined
 }
 export type Index = {
   name: string; snapshot_id: string; indexed_revision: string; chunk_count: number
@@ -20,7 +29,8 @@ export type Source = {
 }
 export type Policy = { id: string; path: string; text: string; provenance: string }
 export type Options = {
-  demos: { id: string; title: string; provenance: string }[]
+  repositories: ('requests' | 'click')[]
+  demos: { id: string; title: string; provenance: string; available: boolean; missing: string[]; modified: string[] }[]
   templates: { id: string; title: string; text: string }[]
 }
 

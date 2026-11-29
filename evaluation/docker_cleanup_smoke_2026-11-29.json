@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "script": "scripts/smoke_docker_fail_closed.py",
+  "exit_code": 0,
+  "observed": {
+    "unavailable": "unsupported_isolation",
+    "tampered": "blocked",
+    "timeout": "timeout",
+    "remaining_enterprise_p5_container_ids": []
+  },
+  "limitations": [
+    "A single timeout path was exercised; exception and ordinary test failure cleanup were not independently tested in this run."
+  ]
+}

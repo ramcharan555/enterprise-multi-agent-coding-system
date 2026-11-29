@@ -1,0 +1,98 @@
+{
+  "provenance": "local preflight only; no model call",
+  "request": "CHANGE_REQUEST: In src/requests/adapters.py, replace \"Verify a SSL certificate\" with \"Verify an SSL certificate\" in the cert_verify docstring. Preserve executable behavior.",
+  "snapshot_id": "9ca5adf2fe61c415e438cbb8e9da1f5dc062aacf92e828b28a67745384a35179",
+  "task": {
+    "source": "Deterministic exact editorial request assessment",
+    "scope": "Docstring-only edit to cert_verify.",
+    "target_files": [
+      "src/requests/adapters.py"
+    ],
+    "create_files": [],
+    "acceptance_criteria": [
+      "Replace 'Verify a SSL certificate' with 'Verify an SSL certificate' in the named docstring. Preserve executable behavior."
+    ],
+    "required_checks": [
+      "Verify exact replacement, Python syntax and a documentation-only AST change."
+    ],
+    "kind": "editorial",
+    "test_scope": "targeted",
+    "dependencies": "local",
+    "architecture_change": false,
+    "public_interface_change": false,
+    "ambiguous_requirements": [],
+    "unresolved_assumptions": [],
+    "risk": "low",
+    "risk_factors": [],
+    "policy_status": "applicable",
+    "policy_source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md",
+    "policy_markers": [
+      "AP-1."
+    ],
+    "policy_scope_reason": "Named symbol, exact text and scoped editorial policy were found in retrieved evidence.",
+    "policy_conflicts": [],
+    "planning_requested": false,
+    "review_requested": false
+  },
+  "record": {
+    "source": "Deterministic exact editorial request assessment",
+    "scope": "Docstring-only edit to cert_verify.",
+    "target_files": [
+      "src/requests/adapters.py"
+    ],
+    "create_files": [],
+    "acceptance_criteria": [
+      "Replace 'Verify a SSL certificate' with 'Verify an SSL certificate' in the named docstring. Preserve executable behavior."
+    ],
+    "required_checks": [
+      "Verify exact replacement, Python syntax and a documentation-only AST change."
+    ],
+    "kind": "editorial",
+    "test_scope": "targeted",
+    "dependencies": "local",
+    "architecture_change": false,
+    "public_interface_change": false,
+    "ambiguous_requirements": [],
+    "unresolved_assumptions": [],
+    "risk": "low",
+    "risk_factors": [],
+    "policy_status": "applicable",
+    "policy_source": "C:\\Users\\panth\\OneDrive\\Pictures\\Documents\\enterprise-coding-agent\\demo-corpus\\adaptive\\change-policy.md",
+    "policy_markers": [
+      "AP-1."
+    ],
+    "policy_scope_reason": "Named symbol, exact text and scoped editorial policy were found in retrieved evidence.",
+    "policy_conflicts": [],
+    "planning_requested": false,
+    "review_requested": false,
+    "target_symbols": [
+      "cert_verify"
+    ],
+    "repository_evidence": [
+      "src/requests/adapters.py:L307-363"
+    ],
+    "candidate_policy_ids": [
+      "AP-1",
+      "RS-1",
+      "RS-2"
+    ]
+  },
+  "decision": {
+    "task_complexity": "low",
+    "risk_level": "low",
+    "execution_path": "fast",
+    "planner_required": false,
+    "semantic_review_required": false,
+    "human_intervention_required": false,
+    "autonomous_execution_allowed": false,
+    "decision_reasons": [
+      "The scoped assessment identifies local dependencies and targeted validation.",
+      "The bounded scope, applicable policy evidence and targeted checks support a lightweight specification."
+    ],
+    "evidence_sufficient": true,
+    "missing_evidence": [],
+    "blocking_issues": [],
+    "recommended_next_action": "prepare_specification",
+    "workflow_status": "assessed"
+  }
+}

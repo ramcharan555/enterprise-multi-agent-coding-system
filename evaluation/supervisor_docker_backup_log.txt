@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "status": "completed",
+    "exit_code": 1,
+    "duration_ms": 61571.3,
+    "command": [
+      "docker",
+      "run",
+      "[restricted flags]",
+      "sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e",
+      "python",
+      "docker_pytest.py",
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+    ],
+    "collected": [
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+    ],
+    "outcomes": {
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators": {
+        "status": "passed",
+        "detail": ""
+      },
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring": {
+        "status": "failed",
+        "detail": "def test_cert_verify_docstring():\n>       assert requests.adapters.HTTPAdapter.cert_verify.__doc__.startswith('Verify an SSL certificate.')\nE       AssertionError: assert False\nE        +  where False = <built-in method startswith of str object at 0x60694c5a0e70>('Verify an SSL certificate.')\nE        +    where <built-in method startswith of str object at 0x60694c5a0e70> = 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        '.startswith\nE        +      where 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        ' = <function HTTPAdapter.cert_verify at 0x7dbbf4d32020>.__doc__\nE        +        where <function HTTPAdapter.cert_verify at 0x7dbbf4d32020> = <class 'requests.adapters.HTTPAdapter'>.cert_verify\nE        +          where <class 'requests.adapters.HTTPAdapter'> = <module 'requests.adapters' from '/workspace/src/requests/adapters.py'>.HTTPAdapter\nE        +            where <module 'requests.adapters' from '/workspace/src/requests/adapters.py'> = requests.adapters\n\ntests/test_p5_acceptance.py:13: AssertionError"
+      }
+    },
+    "environment": {
+      "python": "3.11.18",
+      "pytest": "9.1.1",
+      "backend": "docker",
+      "image": "sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e"
+    },
+    "stdout": ".F                                                                       [100%]\n=================================== FAILURES ===================================\n__________________________ test_cert_verify_docstring __________________________\n\n    def test_cert_verify_docstring():\n>       assert requests.adapters.HTTPAdapter.cert_verify.__doc__.startswith('Verify an SSL certificate.')\nE       AssertionError: assert False\nE        +  where False = <built-in method startswith of str object at 0x60694c5a0e70>('Verify an SSL certificate.')\nE        +    where <built-in method startswith of str object at 0x60694c5a0e70> = 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        '.startswith\nE        +      where 'Verify a SSL certificate. This method should not be called from user\\n        code, and is only exposed for use when ...se it must be a path\\n            to a CA bundle to use\\n        :param cert: The SSL certificate to verify.\\n        ' = <function HTTPAdapter.cert_verify at 0x7dbbf4d32020>.__doc__\nE        +        where <function HTTPAdapter.cert_verify at 0x7dbbf4d32020> = <class 'requests.adapters.HTTPAdapter'>.cert_verify\nE        +          where <class 'requests.adapters.HTTPAdapter'> = <module 'requests.adapters' from '/workspace/src/requests/adapters.py'>.HTTPAdapter\nE        +            where <module 'requests.adapters' from '/workspace/src/requests/adapters.py'> = requests.adapters\n\ntests/test_p5_acceptance.py:13: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_p5_acceptance.py::test_cert_verify_docstring - AssertionErr...\n1 failed, 1 passed in 9.72s\nP5_DOCKER_RESULT={\"collected\":[\"tests/test_adapters.py::test_request_url_handles_leading_path_separators\",\"tests/test_p5_acceptance.py::test_cert_verify_docstring\"],\"outcomes\":{\"tests/test_adapters.py::test_request_url_handles_leading_path_separators\":{\"status\":\"passed\",\"detail\":\"\"},\"tests/test_p5_acceptance.py::test_cert_verify_docstring\":{\"status\":\"failed\",\"detail\":\"def test_cert_verify_docstring():\\n>       assert requests.adapters.HTTPAdapter.cert_verify.__doc__.startswith('Verify an SSL certificate.')\\nE       AssertionError: assert False\\nE        +  where False = <built-in method startswith of str object at 0x60694c5a0e70>('Verify an SSL certificate.')\\nE        +    where <built-in method startswith of str object at 0x60694c5a0e70> = 'Verify a SSL certificate. This method should not be called from user\\\\n        code, and is only exposed for use when ...se it must be a path\\\\n            to a CA bundle to use\\\\n        :param cert: The SSL certificate to verify.\\\\n        '.startswith\\nE        +      where 'Verify a SSL certificate. This method should not be called from user\\\\n        code, and is only exposed for use when ...se it must be a path\\\\n            to a CA bundle to use\\\\n        :param cert: The SSL certificate to verify.\\\\n        ' = <function HTTPAdapter.cert_verify at 0x7dbbf4d32020>.__doc__\\nE        +        where <function HTTPAdapter.cert_verify at 0x7dbbf4d32020> = <class 'requests.adapters.HTTPAdapter'>.cert_verify\\nE        +          where <class 'requests.adapters.HTTPAdapter'> = <module 'requests.adapters' from '/workspace/src/requests/adapters.py'>.HTTPAdapter\\nE        +            where <module 'requests.adapters' from '/workspace/src/requests/adapters.py'> = requests.adapters\\n\\ntests/test_p5_acceptance.py:13: AssertionError\"}},\"environment\":{\"python\":\"3.11.18\",\"pytest\":\"9.1.1\",\"backend\":\"docker\",\"image\":\"sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e\"}}\n",
+    "stderr": ""
+  },
+  "patched": {
+    "status": "completed",
+    "exit_code": 0,
+    "duration_ms": 21557.3,
+    "command": [
+      "docker",
+      "run",
+      "[restricted flags]",
+      "sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e",
+      "python",
+      "docker_pytest.py",
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+    ],
+    "collected": [
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators",
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring"
+    ],
+    "outcomes": {
+      "tests/test_adapters.py::test_request_url_handles_leading_path_separators": {
+        "status": "passed",
+        "detail": ""
+      },
+      "tests/test_p5_acceptance.py::test_cert_verify_docstring": {
+        "status": "passed",
+        "detail": ""
+      }
+    },
+    "environment": {
+      "python": "3.11.18",
+      "pytest": "9.1.1",
+      "backend": "docker",
+      "image": "sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e"
+    },
+    "stdout": "..                                                                       [100%]\n2 passed in 1.64s\nP5_DOCKER_RESULT={\"collected\":[\"tests/test_adapters.py::test_request_url_handles_leading_path_separators\",\"tests/test_p5_acceptance.py::test_cert_verify_docstring\"],\"outcomes\":{\"tests/test_adapters.py::test_request_url_handles_leading_path_separators\":{\"status\":\"passed\",\"detail\":\"\"},\"tests/test_p5_acceptance.py::test_cert_verify_docstring\":{\"status\":\"passed\",\"detail\":\"\"}},\"environment\":{\"python\":\"3.11.18\",\"pytest\":\"9.1.1\",\"backend\":\"docker\",\"image\":\"sha256:3001e0913e0e1ad1d885fc167b9d02866395e1dc4234490d9947b7d93a91a20e\"}}\n",
+    "stderr": ""
+  }
+}

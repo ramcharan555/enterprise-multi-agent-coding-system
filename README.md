@@ -204,12 +204,13 @@ See the [P5 report](P5_TESTING_AGENT_REPORT.md) and [P6 contract](P6_HANDOFF_CON
 
 ### Developer workspace (P6)
 
-Use Python 3.11, Node.js 24 and Git from the project root. On a fresh setup, create the virtual environment, install the Python dependencies, and build the frontend. The checked-in Requests source and index are the supported repository. The first local retrieval needs CodeT5+ in the model cache.
+Use Python 3.10 or 3.11, Node.js 24 and Git from the project root. Dependency markers in `requirements.txt` select LangChain 1.4.10 and langchain-openai 1.7.4 for Python 3.10, or LangChain 1.5.2 and langchain-openai 1.8.5 for Python 3.11+. The first local retrieval needs CodeT5+ in the model cache. The Click application snapshot must be materialized from the original checkout and verified index before selecting Click.
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.10 -m venv .venv
 $py = '.\.venv\Scripts\python.exe'
 & $py -m pip install -r requirements.txt
+& $py -m scripts.materialize_click_snapshot
 npm.cmd --prefix frontend ci
 npm.cmd --prefix frontend run build
 & $py -m uvicorn app.api:app --host 127.0.0.1 --port 8000
@@ -217,8 +218,8 @@ npm.cmd --prefix frontend run build
 
 Open [the developer workspace](http://127.0.0.1:8000). For frontend development, leave FastAPI running and use `npm.cmd --prefix frontend run dev` from another terminal. Open the loopback Vite URL it prints. Use one FastAPI process per workspace database.
 
-- **New change request** offers two trusted Requests profiles. Pick a profile for live Gemma 4 generation and P5 verification. Custom requests retrieve evidence and await a scoped assessment. A known policy conflict stays blocked.
-- **Experiment library** replays six preserved cases with explicit execution provenance. Keep the existing `P3_REVIEWED_LIVE_OUTPUT.json`, P4 and P5 JSON archives in the project root. The workspace verifies their pinned hashes before loading them. Missing archives return an unavailable result.
+- **New change request** supports registered Requests and Click snapshots, plus the historical trusted Requests profiles. Open requests retrieve source and policy evidence, then run only when the conservative assessment establishes exact scope. The current assessor does not autonomously route general cross-file, creation or behavioral requests.
+- **Experiment library** lists six historical cases with explicit availability. The pinned P3–P5 JSON archives are absent on this checkout and the available backup; the user confirmed no originals are available. The workspace verifies their original hashes before replay, and the UI disables unavailable cases. See `MISSING_ARCHIVE_INVENTORY.md`.
 - **Repository and Policy corpus** expose indexed source, symbol line ranges and the three project-authored demonstration policies. P6 loads the exact mapped policy document for each profile. The earlier Q&A API remains available at `POST /api/v1/questions`.
 - **Run activity** displays recorded transitions, decisions, evidence, planning results, verified test outcomes and eligible human actions. Download the report from a terminal run and the patch from a verified completion. Runs persist in `.workspace/runs.sqlite3`.
 
@@ -244,3 +245,7 @@ Pop-Location
 ```
 
 See the [P6 integration report](P6_SYSTEM_INTEGRATION_REPORT.md), [final architecture](FINAL_SYSTEM_ARCHITECTURE.md), and [P7 evaluation handoff](P7_EVALUATION_HANDOFF.md).
+
+## Pre-evaluation hardening status
+
+The current working tree includes a restricted Docker testing backend, registered Requests/Click routing and controlled P4 file creation. Complete root pytest: 221 passed, 1 skipped; nested Agent 2: 128 passed; frontend: 3 passed with type checking and production build. A synthetic-provider Click application smoke passed real Docker checks. Live development pilots remain incomplete, and the original historical JSON archives are missing. The [isolated testing report](ISOLATED_TESTING_IMPLEMENTATION_REPORT.md), [development pilot report](FINAL_DEVELOPMENT_PILOT_REPORT.md), [P7 readiness report](P7_READINESS_REPORT.md), and [continuation state](CONTINUATION_STATE.md) record exact evidence and remaining work. No held-out comparison has run.

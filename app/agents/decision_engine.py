@@ -16,6 +16,7 @@ class TaskAssessment(BaseModel):
     source: str = ''
     scope: str = ''
     target_files: list[str] = Field(default_factory=list)
+    create_files: list[str] = Field(default_factory=list)
     acceptance_criteria: list[str] = Field(default_factory=list)
     required_checks: list[str] = Field(default_factory=list)
     kind: Literal['editorial', 'localized_behavior', 'feature', 'unknown'] = 'unknown'
@@ -88,7 +89,7 @@ def decide(request, task: TaskAssessment, policy: DecisionPolicy, *, missing_evi
     if task.architecture_change:
         complexity = 'high'
         reasons.append('The task changes architecture.')
-    elif task.dependencies == 'cross_file' or task.public_interface_change or task.test_scope == 'integration' or task.kind == 'feature':
+    elif task.dependencies == 'cross_file' or task.public_interface_change or task.test_scope == 'integration' or task.kind == 'feature' or task.create_files:
         complexity = 'medium'
         reasons.append('The scope, dependency, interface or testing assessment calls for planning.')
     elif (task.source.strip() and task.kind in ('editorial', 'localized_behavior')

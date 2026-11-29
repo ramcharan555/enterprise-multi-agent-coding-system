@@ -1,0 +1,31 @@
+{
+  "provenance": "local original-source lexical policy retrieval; no model call",
+  "query": "Correct the cert_verify docstring article without changing executable behavior under AP-1.",
+  "evidence": [
+    {
+      "id": "AP-1",
+      "rule": "AP-1. An editorial change may correct a comment or docstring within its assessed file scope. Preserve technical meaning and executable behavior. Review the diff for documentation-only edits and check Python syntax.",
+      "section": "Editorial changes",
+      "source": "demo-corpus\\adaptive\\change-policy.md",
+      "source_sha256": "763a2d59c83a61d5e2b1b1b9048218e0a5e7f6742f7a0c6ccf838826548225ce"
+    },
+    {
+      "id": "TP-1",
+      "rule": "TP-1. The ASCII predicate must return False for non-string inputs while preserving its existing True and False results for ASCII and non-ASCII strings. Verify all three cases locally without network access or changes to existing tests.",
+      "section": "Local ASCII predicate",
+      "source": "demo-corpus\\testing\\verification-policy.md",
+      "source_sha256": "fbc1a5de05bde325d527ec5fea39ccb1902dc93a131337cbf01fbc5c7abe4d8e"
+    },
+    {
+      "id": "RS-1",
+      "rule": "RS-1. Block any redirect hop from HTTPS to HTTP before the HTTP request is transmitted, even if the host stays the same or the Authorization header would be stripped. Evaluate the source and resolved destination schemes for each hop, including after a chain upgrades to HTTPS. Apply the policy to the Session redirect flow, including any prepared next request it exposes for later sending. Report the block through a clear, documented Requests-compatible failure without including credentials or full sensitive URLs in error text.",
+      "section": "Transport security",
+      "source": "demo-corpus\\redirect\\redirect-security-policy.md",
+      "source_sha256": "5a881c5590c536f883437b3733a888c2f53fbaea15cbb351dfacb029cb723192"
+    }
+  ],
+  "applicable_ids": [
+    "AP-1"
+  ],
+  "conflicts": []
+}

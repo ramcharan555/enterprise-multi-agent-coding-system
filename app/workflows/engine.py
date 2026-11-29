@@ -12,12 +12,13 @@ from app.agents.knowledge_adapter import create_knowledge_agent
 from app.agents.planner import get_code_context
 from app.agents.policy_retrieval import BGEEncoder, PolicyIndex, load_rules
 from app.agents.test_runner import UnsupportedTestRunner
+from app.agents.docker_runner import DockerTestRunner
+from verification.docker_profile import DockerProfile
 from app.agents.testing_agent import TestingAgent, TestingResult
 from app.agents.workspace import WorkspaceError, capture, digest
 from app.llm.cloudflare import CloudflareChat, CloudflareError, redact_cloudflare_secrets
 from app.llm.config import DEFAULT_CLOUDFLARE_MODEL, configured_model, load_local_environment
-from app.repository.versioned_index import verify as verify_index
-from app.workflows.workspace import POLICIES, ROOT, VENDOR, canonical_hash, read_source
+from app.workflows.workspace import POLICIES, ROOT, VENDOR, canonical_hash, read_source, repository_config
 from verification.requests_profile import RequestsProfile
 
 
@@ -31,6 +32,28 @@ ARCHIVES = {
     'P5_CASE_E_OUTPUT.json': 'f47db0ee3fb98cc0bee0f403080294672cc68f19c0bc5908887dd82985187616',
     'P5_CASE_F_OUTPUT.json': 'db9906f52c5870ad5149518a2d40b18f4c9ff51a9ff8d4fa7b572e33f2015f2a',
 }
+ARCHIVE_CASE_FILES = {
+    'A': ('P5_CASE_A_OUTPUT.json', 'P4_FAST_PATH_OUTPUT.json'),
+    'B': ('P5_CASE_B_OUTPUT.json',),
+    'C': ('P4_PLANNED_PATH_OUTPUT.json',),
+    'D': ('P3_REVIEWED_LIVE_OUTPUT.json', 'P5_CASE_E_OUTPUT.json'),
+    'E': ('P5_CASE_C_OUTPUT.json',),
+    'F': ('P5_CASE_F_OUTPUT.json', 'P4_FAST_PATH_OUTPUT.json'),
+}
+
+
+def archive_availability(case):
+    """Report integrity without fabricating or loading a historical result."""
+    missing, modified = [], []
+    for name in ARCHIVE_CASE_FILES[case]:
+        try:
+            raw = read_source(ROOT, name, 2_000_000)
+        except (OSError, WorkspaceError):
+            missing.append(name)
+            continue
+        if digest(raw) != ARCHIVES[name]:
+            modified.append(name)
+    return {'available': not missing and not modified, 'missing': missing, 'modified': modified}
 OPEN_REQUEST_INDEX = ROOT / 'data/requests-v2'
 DEMOS = {
     'A': ('Localized docstring change', 'Live generation and real pytest'),
@@ -103,8 +126,8 @@ def _retrieval_service(policy, snapshot_id):
     )
 
 
-@lru_cache(maxsize=2)
-def _open_service(snapshot_id, mode, index_digest):
+@lru_cache(maxsize=4)
+def _open_service(repository, snapshot_id, mode, index_digest):
     from app.api import create_repository_qa_service
 
     rules = []
@@ -114,26 +137,68 @@ def _open_service(snapshot_id, mode, index_digest):
         rules.extend(load_rules(ROOT / path, authority=1, version=1, scopes=scopes))
     encoder = BGEEncoder(ROOT / '.workspace/models/hub') if mode != 'lexical' else None
     catalog = PolicyIndex(rules, mode=mode, encoder=encoder)
-    return create_repository_qa_service(knowledge_agent=catalog, repository=VENDOR, index_dir=OPEN_REQUEST_INDEX), catalog
+    config = repository_config(repository)
+    return create_repository_qa_service(knowledge_agent=catalog, repository=config['root'],
+                                        index_dir=config['index']), catalog
+
+
+def _authorized_expansion(task, request_text, proposed, details, root=None):
+    """Only developer-named existing paths can widen an open request automatically."""
+    if (not proposed or len(proposed) > 3 or task.policy_status != 'applicable'
+            or len(details) != len(proposed) or {item.get('path') for item in details} != set(proposed)):
+        return None
+    expanded = list(dict.fromkeys([*task.target_files, *proposed]))
+    if len(expanded) > 3:
+        return None
+    try:
+        for item in details:
+            if (item.get('updated_risk') not in ('low', 'medium')
+                    or not item.get('reason', '').strip() or not item.get('dependencies')
+                    or not item.get('enterprise_constraints') or not item.get('repository_evidence')):
+                return None
+            if not all(re.fullmatch(re.escape(item['path']) + r':L[1-9][0-9]*-[1-9][0-9]*', pointer)
+                       for pointer in item['repository_evidence']):
+                return None
+        for path in proposed:
+            if path not in request_text:
+                return None
+            from app.agents.workspace import safe_file
+            safe_file(root or VENDOR, path)
+    except (OSError, WorkspaceError):
+        return None
+    return task.model_copy(update={
+        'source': 'Explicit developer-named scope expansion with fresh repository verification',
+        'target_files': expanded,
+        'scope': task.scope + ' Authorized additional files: ' + ', '.join(proposed) + '.',
+        'dependencies': 'cross_file',
+        'risk': 'medium',
+        'planning_requested': True,
+    })
 
 
 def execute(request, progress):
     load_local_environment()
+    repository = request.get('repository', 'requests')
+    config = repository_config(repository)
+    source_root, index_root = config['root'], config['index']
     assessment = None
     index_provenance = None
     if request['template']:
+        if repository != 'requests':
+            raise WorkspaceError('Requests templates cannot run against Click.')
         _, _, assess, policy, hints, profile = template_data()[request['template']]
         task = assess().model_copy(update={'policy_source': str(ROOT / POLICIES[policy]),
                                           'planning_requested': request['plan']})
     else:
+        from app.repository.versioned_index import verify as verify_index
         policy, hints, profile = 'RS' if re.search(r'redirect|downgrade', request['text'], re.I) else 'AP', '', None
     if profile:
         service = _retrieval_service(policy, request['snapshot_id'])
     else:
         mode = os.environ.get('WORKFLOW_POLICY_MODE', 'lexical')
         progress('retrieving', f'Gathering repository and {mode} policy evidence for open request assessment.')
-        index_provenance = verify_index(VENDOR, OPEN_REQUEST_INDEX)
-        service, catalog = _open_service(request['snapshot_id'], mode, canonical_hash(index_provenance))
+        index_provenance = verify_index(source_root, index_root)
+        service, catalog = _open_service(repository, request['snapshot_id'], mode, canonical_hash(index_provenance))
         code = get_code_context(request['text'], service.orchestrator.agents['location'].toolkit)
         task, assessment = assess_request(request['text'], code, catalog)
         if request['plan']:
@@ -153,15 +218,35 @@ def execute(request, progress):
             blockers.append(Blocker(code='requirements', detail='Live workflow provider configuration is unavailable.'))
         else:
             model.call_limit = min(10, max(1, int(os.environ.get('WORKFLOW_MODEL_CALL_BUDGET', '6'))))
-    tester = TestingAgent(
-        RequestsProfile(profile),
-        graph=service.context_builder.graph_expander,
-    ) if profile else None
+    def make_tester(current):
+        if profile:
+            return TestingAgent(RequestsProfile(profile),
+                                graph=service.context_builder.graph_expander)
+        if assessment is None:
+            return None
+        runner = DockerTestRunner(timeout=90)
+        if not runner.available():
+            return None
+        try:
+            docker_profile = DockerProfile(repository, source_root, current.target_files,
+                                            current.create_files,
+                                            source_manifest='versioned' if repository == 'click' else 'docker')
+        except WorkspaceError:
+            return None
+        return TestingAgent(docker_profile, runner=runner,
+                            graph=service.context_builder.graph_expander,
+                            proposal_model=model)
+
+    active_tester = [None]
+
     def execute_assessed(current, prior=None):
+        active_tester[0] = make_tester(current)
         return service.orchestrator.run(
             request['text'], adaptive=current, repository_hints=hints, known_blockers=blockers,
-            coding_agent=CodingAgent(model=model, max_attempts=1), testing_agent=tester, progress=progress,
-            resolution_history=request.get('resolutions', ()), workflow_model=model, previous_outputs=prior,
+            coding_agent=CodingAgent(model=model, max_attempts=1),
+            testing_agent=active_tester[0], progress=progress,
+            resolution_history=request.get('resolutions', ()), workflow_model=model,
+            previous_outputs=prior,
         )
     response = execute_assessed(task)
     if response['agent'] != 'adaptive':
@@ -173,17 +258,33 @@ def execute(request, progress):
         progress('retrieving', 'Reassessing the unchanged authorized scope for one planned attempt.')
         result = execute_assessed(task.model_copy(update={'planning_requested': True}), prior=previous)['result']
         result['previous_attempt'] = previous
+    if (assessment is not None and (result.get('coding_escalation') or {}).get('reason') == 'reassess_scope'):
+        proposed = result['coding_escalation'].get('scope_expansion_requested') or []
+        details = result['coding_escalation'].get('scope_expansion_details') or []
+        expanded = _authorized_expansion(task, request['text'], proposed, details, source_root)
+        if expanded is not None:
+            previous = result
+            progress('retrieving', 'Reassessing developer-named additional files with fresh evidence.')
+            task = expanded
+            result = execute_assessed(task, prior=previous)['result']
+            result['previous_attempt'] = previous
+            result['scope_expansion_decision'] = {'status': 'authorized_for_reassessment',
+                                                  'paths': proposed, 'rationale': details}
+        else:
+            result['scope_expansion_decision'] = {'status': 'escalated', 'paths': proposed,
+                                                  'reason': 'Trusted authorization or grounded expansion details were unavailable.'}
     if assessment is not None:
-        if verify_index(VENDOR, OPEN_REQUEST_INDEX) != index_provenance:
+        if verify_index(source_root, index_root) != index_provenance:
             raise WorkspaceError('The open-request repository index changed during the workflow.')
         result['index_provenance'] = {k: index_provenance[k] for k in ('schema_version', 'snapshot_id', 'model_revision')}
         result['task_assessment'] = assessment
-        if (result.get('coding') or {}).get('ready_for_p5'):
+        if active_tester[0] is None and (result.get('coding') or {}).get('ready_for_p5'):
             unsupported = UnsupportedTestRunner().run({}, [])
             result['testing'] = TestingResult(status='incomplete', failure_category=unsupported.status,
                 blocking_issues=[unsupported.stderr]).model_dump()
     if model is not None:
         result['workflow_model_budget'] = {'maximum_calls': model.call_limit, 'observed_calls': len(model.calls)}
+    result['repository'] = repository
     return result
 
 
@@ -217,7 +318,7 @@ def verified_patch(result):
     scoped = coding['source_files_sha256']
     if canonical_hash(scoped) != testing.source_fingerprint:
         raise WorkspaceError('The original source manifest failed its SHA-256 check.')
-    capture(VENDOR, scoped)
+    capture(repository_config(result.get('repository', 'requests'))['root'], scoped)
     return patch
 
 

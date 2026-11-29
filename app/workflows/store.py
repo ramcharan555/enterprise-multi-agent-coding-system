@@ -114,9 +114,10 @@ class RunStore:
 
     def list(self):
         with self.transaction(write=False) as db:
-            rows = db.execute('SELECT id,state,mode,title,snapshot,created_at,updated_at,revision,duration_ms '
+            rows = db.execute('SELECT id,state,mode,title,body,snapshot,created_at,updated_at,revision,duration_ms '
                               'FROM runs ORDER BY created_at DESC LIMIT 60')
-            return [dict(row) for row in rows]
+            return [{**{key: value for key, value in dict(row).items() if key != 'body'},
+                     'repository': json.loads(row['body']).get('repository', 'requests')} for row in rows]
 
     def get(self, run_id):
         with self.transaction(write=False) as db:

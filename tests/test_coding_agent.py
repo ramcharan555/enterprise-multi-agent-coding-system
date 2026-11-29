@@ -1,11 +1,12 @@
 import stat
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import pytest
 
 from app.agents import coding_agent, workspace
-from app.agents.coding_agent import CodingAgent
+from app.agents.coding_agent import CodingAgent, TextEdit, _patch_snapshot
 from app.agents.decision_engine import Blocker, DecisionPolicy
 from app.llm.cloudflare import StructuredOutputError
 from test_adaptive_workflow import REQUEST, assessment, harness
@@ -136,6 +137,20 @@ def test_scope_expansion_requests_reassessment_without_a_patch(harness):
     assert result['coding']['scope_expansion_requested'] == ['outside.py'] and not result['coding']['patch']
 
 
+def test_structured_scope_expansion_preserves_evidence_without_authorizing_writes(harness):
+    workflow, _, _ = harness
+    detail = {'path': 'outside.py', 'symbol': 'helper',
+              'repository_evidence': ['outside.py:L1-2'],
+              'reason': 'The original scoped function delegates to this helper.',
+              'dependencies': ['a.py'], 'enterprise_constraints': ['AP-1'],
+              'updated_risk': 'medium'}
+    result = CodingAgent(Model({'scope_expansion': [detail]}), max_attempts=1).run(
+        workflow, REQUEST, assessment())
+    assert result['coding']['scope_expansion_details'] == [detail]
+    assert result['coding']['scope_expansion_requested'] == ['outside.py']
+    assert result['coding']['patch'] is None
+
+
 def test_fast_task_that_needs_planning_returns_without_applying_edits(harness):
     workflow, calls, _ = harness
     model = Model({**proposal(), 'requires_planning': True})
@@ -164,6 +179,39 @@ def test_workspace_inventory_rejects_created_and_missing_files(tmp_path):
     (root / 'a.py').rename(root / 'b.py')
     with pytest.raises(workspace.WorkspaceError):
         workspace.inspect(root, original)
+
+
+def test_authorized_create_in_existing_empty_parent_replays_without_source_writes(tmp_path):
+    source = tmp_path / 'source'
+    (source / 'package').mkdir(parents=True)
+    original = {'a.py': b'value = 1\n'}
+    workspace.materialize(source / 'snapshot', original)
+    assert workspace.safe_new_file(source, 'package/new.py') == source / 'package/new.py'
+    with TemporaryDirectory() as temporary:
+        patch, after, checked = _patch_snapshot(
+            Path(temporary), original,
+            [TextEdit(path='package/new.py', action='create', old='', new='value = 2\n')],
+            False, ['package/new.py'])
+    assert checked == ['package/new.py']
+    assert after['package/new.py'] == b'value = 2\n'
+    assert b'new file mode 100644' in patch
+    assert not (source / 'package/new.py').exists()
+
+
+@pytest.mark.parametrize('name', ['../escape.py', '/absolute.py', 'C:/device.py',
+                                      '//server/share.py', 'package\\new.py', 'CON.py'])
+def test_create_rejects_unsafe_paths(tmp_path, name):
+    (tmp_path / 'package').mkdir()
+    with pytest.raises(workspace.WorkspaceError):
+        workspace.safe_new_file(tmp_path, name)
+
+
+def test_create_rejects_existing_case_collision_and_missing_parent(tmp_path):
+    (tmp_path / 'package').mkdir()
+    (tmp_path / 'package' / 'Existing.py').write_text('x', encoding='utf-8')
+    for name in ('package/Existing.py', 'package/existing.py', 'missing/new.py'):
+        with pytest.raises(workspace.WorkspaceError):
+            workspace.safe_new_file(tmp_path, name)
 
 
 def test_windows_reparse_attribute_is_rejected(tmp_path, monkeypatch):

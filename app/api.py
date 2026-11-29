@@ -1,7 +1,7 @@
 """FastAPI entry point for repository Q&A and the local change workspace."""
 
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +27,7 @@ class RepositoryQuestion(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     query: Annotated[str, Field(min_length=1, max_length=4_000)]
+    repository: Literal['requests', 'click'] = 'requests'
     top_k: Annotated[int, Field(ge=1, le=20)] = 5
     max_context_chunks: Annotated[int, Field(ge=1, le=50)] = 12
 
@@ -179,10 +180,15 @@ def create_repository_qa_service(llm_client=None, knowledge_agent=None, planner_
     )
 
 
-@lru_cache
-def get_repository_qa_service():
-    """Lazily initialize the embedding-backed production service once."""
-    return create_repository_qa_service()
+@lru_cache(maxsize=2)
+def get_repository_qa_service(repository='requests'):
+    """Lazily bind a Q&A service to one registered repository."""
+    if repository == 'requests':
+        return create_repository_qa_service()
+    from app.workflows.workspace import repository_config
+
+    config = repository_config(repository)
+    return create_repository_qa_service(repository=config['root'], index_dir=config['index'])
 
 
 def create_app(service=None, workflows=None):
@@ -193,7 +199,9 @@ def create_app(service=None, workflows=None):
 
     @app.post("/api/v1/questions", response_model=RepositoryAnswer)
     def answer_repository_question(question: RepositoryQuestion):
-        active_service = service or get_repository_qa_service()
+        if service is not None and question.repository != 'requests':
+            raise HTTPException(422, 'The configured Q&A service is bound to Requests.')
+        active_service = service or get_repository_qa_service(question.repository)
         try:
             return active_service.answer(question)
         except (CloudflareError, StructuredOutputError):
